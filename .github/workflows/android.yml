@@ -2,8 +2,6 @@ name: Android
 
 on:
   push:
-    branches:
-      - main
     tags:
       - "v*"
   workflow_dispatch:
@@ -86,30 +84,15 @@ jobs:
       - name: Build APK
         run: npx tauri android build --debug --apk --target aarch64 --ci
 
-      - name: Debug keystore locations
-        if: always()
-        run: |
-          set -uo pipefail
-          echo "HOME=$HOME"
-          ls -la "$HOME/.android" || true
-          sha256sum "$HOME/.android/debug.keystore" || true
-          find /home/runner /usr/local/lib/android -name debug.keystore -type f 2>/dev/null | while read -r f; do
-            echo "$f"
-            sha256sum "$f"
-          done
-
       - name: Verify APK signature
         if: env.STABLE_SIGNING == '1'
         run: |
-          set -uo pipefail
+          set -euo pipefail
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           apk=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
           "$apksigner" verify --print-certs "$apk" | tee /tmp/apk-certs.txt
-          if grep -Fq "SHA-256 digest: 78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0" /tmp/apk-certs.txt; then
-            echo "APK signature matches the stable FocusDay key."
-          else
-            echo "::error::APK signature does not match the stable FocusDay key."
-          fi
+          grep -F "SHA-256 digest: 78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0" /tmp/apk-certs.txt
+          echo "APK signature matches the stable FocusDay key."
 
       - name: Collect APK
         run: |

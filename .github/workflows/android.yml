@@ -54,11 +54,38 @@ jobs:
       - name: Generate Android project
         run: npx tauri android init --ci
 
+      # A fixed debug keystore keeps the APK signature stable across releases.
+      # Add ANDROID_DEBUG_KEYSTORE_BASE64 as a repository secret to enable it.
+      # Without the secret the build falls back to the runner's ephemeral key,
+      # which changes the signature on every run.
+      - name: Use stable debug keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$HOME/.android/debug.keystore"
+            echo "STABLE_SIGNING=1" >> "$GITHUB_ENV"
+            echo "Stable debug keystore installed."
+          else
+            echo "::warning::ANDROID_DEBUG_KEYSTORE_BASE64 is not set; using the runner's ephemeral debug key."
+          fi
+
       # Debug builds are signed with the local debug key, so the APK installs
       # without shipping a release keystore in the repository. Only arm64 is
       # built: a universal APK with four ABIs would be hundreds of megabytes.
       - name: Build APK
         run: npx tauri android build --debug --apk --target aarch64 --ci
+
+      - name: Verify APK signature
+        if: env.STABLE_SIGNING == '1'
+        run: |
+          set -euo pipefail
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          apk=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          "$apksigner" verify --print-certs "$apk" | grep -F "SHA-256 digest: 78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0"
+          echo "APK signature matches the stable FocusDay key."
 
       - name: Collect APK
         run: |

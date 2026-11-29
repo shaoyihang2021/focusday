@@ -81,6 +81,18 @@ jobs:
       - name: Build APK
         run: npx tauri android build --debug --apk --target aarch64 --ci
 
+      - name: Debug keystore locations
+        if: always()
+        run: |
+          set -uo pipefail
+          echo "HOME=$HOME"
+          ls -la "$HOME/.android" || true
+          sha256sum "$HOME/.android/debug.keystore" || true
+          find /home/runner /usr/local/lib/android -name debug.keystore -type f 2>/dev/null | while read -r f; do
+            echo "$f"
+            sha256sum "$f"
+          done
+
       - name: Verify APK signature
         if: env.STABLE_SIGNING == '1'
         run: |

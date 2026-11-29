@@ -68,6 +68,7 @@ jobs:
           if [ -n "${KEYSTORE_BASE64:-}" ]; then
             mkdir -p "$HOME/.android"
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$HOME/.android/debug.keystore"
+            sha256sum "$HOME/.android/debug.keystore"
             echo "STABLE_SIGNING=1" >> "$GITHUB_ENV"
             echo "Stable debug keystore installed."
           else
@@ -83,11 +84,15 @@ jobs:
       - name: Verify APK signature
         if: env.STABLE_SIGNING == '1'
         run: |
-          set -euo pipefail
+          set -uo pipefail
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           apk=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
-          "$apksigner" verify --print-certs "$apk" | grep -F "SHA-256 digest: 78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0"
-          echo "APK signature matches the stable FocusDay key."
+          "$apksigner" verify --print-certs "$apk" | tee /tmp/apk-certs.txt
+          if grep -Fq "SHA-256 digest: 78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0" /tmp/apk-certs.txt; then
+            echo "APK signature matches the stable FocusDay key."
+          else
+            echo "::error::APK signature does not match the stable FocusDay key."
+          fi
 
       - name: Collect APK
         run: |

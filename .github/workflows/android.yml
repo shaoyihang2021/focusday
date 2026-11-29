@@ -66,9 +66,14 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "${KEYSTORE_BASE64:-}" ]; then
-            mkdir -p "$HOME/.android"
-            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$HOME/.android/debug.keystore"
-            sha256sum "$HOME/.android/debug.keystore"
+            # AGP on Linux looks in $XDG_CONFIG_HOME/.android (default
+            # ~/.config/.android) for the debug keystore. Keep the legacy
+            # ~/.android copy too so older toolchains find the same key.
+            user_home="${XDG_CONFIG_HOME:-$HOME/.config}/.android"
+            mkdir -p "$user_home" "$HOME/.android"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$user_home/debug.keystore"
+            cp "$user_home/debug.keystore" "$HOME/.android/debug.keystore"
+            sha256sum "$user_home/debug.keystore" "$HOME/.android/debug.keystore"
             echo "STABLE_SIGNING=1" >> "$GITHUB_ENV"
             echo "Stable debug keystore installed."
           else

@@ -1,6 +1,7 @@
 import type {
   Accent,
   AppState,
+  Countdown,
   CountdownCalendar,
   CountdownRepeat,
   CountdownStyle,
@@ -148,6 +149,32 @@ const isSubStep = (value: unknown): value is SubStep => {
   return typeof s.id === "string" && s.id !== "" && typeof s.title === "string";
 };
 
+/** Startup repair drops malformed rows but keeps every usable legacy row. */
+const isTodo = (value: unknown): value is Todo => {
+  if (!value || typeof value !== "object") return false;
+  const todo = value as Partial<Todo>;
+  return (
+    typeof todo.id === "string" &&
+    todo.id !== "" &&
+    typeof todo.title === "string" &&
+    todo.title.trim() !== "" &&
+    typeof todo.done === "boolean"
+  );
+};
+
+const isCountdown = (value: unknown): value is Countdown => {
+  if (!value || typeof value !== "object") return false;
+  const countdown = value as Partial<Countdown>;
+  return (
+    typeof countdown.id === "string" &&
+    countdown.id !== "" &&
+    typeof countdown.title === "string" &&
+    countdown.title.trim() !== "" &&
+    typeof countdown.date === "string" &&
+    countdown.date !== ""
+  );
+};
+
 /** Keeps only well-formed checklist items, defaulting `done` to false. */
 function sanitizeSteps(value: unknown): SubStep[] {
   if (!Array.isArray(value)) return [];
@@ -291,7 +318,7 @@ export function sanitizeState(input: unknown): AppState {
   const knownTagIds = new Set(tags.map((t) => t.id));
 
   const todos = rolloverRepeats(
-    (Array.isArray(raw.todos) ? raw.todos : []).map((todo) => ({
+    (Array.isArray(raw.todos) ? raw.todos.filter(isTodo) : []).map((todo) => ({
       ...todo,
       // Drop references to tags the user deleted.
       tags: Array.isArray(todo.tags) ? todo.tags.filter((id) => knownTagIds.has(id)) : [],
@@ -317,7 +344,7 @@ export function sanitizeState(input: unknown): AppState {
   const merged: AppState = {
     todos,
     tags,
-    countdowns: (Array.isArray(raw.countdowns) ? raw.countdowns : []).map((entry) => {
+    countdowns: (Array.isArray(raw.countdowns) ? raw.countdowns.filter(isCountdown) : []).map((entry) => {
       const repeat = sanitizeCountdownRepeat(entry);
       const calendar: CountdownCalendar = entry.calendar === "lunar" ? "lunar" : "solar";
       const leapMonth = calendar === "lunar" && entry.leapMonth === true;
@@ -344,11 +371,11 @@ export function sanitizeState(input: unknown): AppState {
       };
     }),
     settings: {
-      workMin: asNumber(settings.workMin, defaultSettings.workMin),
-      shortMin: asNumber(settings.shortMin, defaultSettings.shortMin),
-      longMin: asNumber(settings.longMin, defaultSettings.longMin),
+      workMin: clampMinutes(settings.workMin, MINUTES_RANGE.work, defaultSettings.workMin),
+      shortMin: clampMinutes(settings.shortMin, MINUTES_RANGE.short, defaultSettings.shortMin),
+      longMin: clampMinutes(settings.longMin, MINUTES_RANGE.long, defaultSettings.longMin),
       presetValues: sanitizePresets(settings.presetValues),
-      longEvery: asNumber(settings.longEvery, defaultSettings.longEvery),
+      longEvery: clampMinutes(settings.longEvery, { min: 2, max: 8 }, defaultSettings.longEvery),
       dailyGoalMin: Math.min(
         720,
         Math.max(0, asNumber(settings.dailyGoalMin, defaultSettings.dailyGoalMin)),
@@ -410,10 +437,10 @@ export function sanitizeState(input: unknown): AppState {
       timing: timerTiming,
       duration: Math.max(0, asNumber(timer.duration, modeDuration)),
       running: asBool(timer.running, false),
-      endAt: typeof timer.endAt === "number" ? timer.endAt : null,
+      endAt: typeof timer.endAt === "number" && Number.isFinite(timer.endAt) ? timer.endAt : null,
       remaining: Math.max(0, asNumber(timer.remaining, modeDuration)),
       startedAt:
-        timer.timing === "stopwatch" && typeof timer.startedAt === "number"
+        timer.timing === "stopwatch" && typeof timer.startedAt === "number" && Number.isFinite(timer.startedAt)
           ? timer.startedAt
           : null,
       round: asNumber(timer.round, 0),
@@ -424,6 +451,12 @@ export function sanitizeState(input: unknown): AppState {
 
   if (!merged.timer.running) merged.timer.endAt = null;
   if (!merged.timer.running) merged.timer.startedAt = null;
+  const stopwatch = merged.timer.timing === "stopwatch" && merged.timer.mode === "work";
+  if (merged.timer.running && (stopwatch ? merged.timer.startedAt === null : merged.timer.endAt === null)) {
+    merged.timer.running = false;
+    merged.timer.endAt = null;
+    merged.timer.startedAt = null;
+  }
 
   return merged;
 }

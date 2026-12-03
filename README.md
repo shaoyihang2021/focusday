@@ -192,6 +192,14 @@ git tag v0.11.0
 git push origin v0.11.0
 ```
 
+Android 标签发布会构建 release APK，并要求配置以下 GitHub Secrets；缺少任何一项都会在上传前失败：
+
+- `ANDROID_KEYSTORE_BASE64`：固定密钥库的 Base64 内容。
+- `ANDROID_KEY_ALIAS`：密钥别名。
+- `ANDROID_KEY_PASSWORD`：密钥库与密钥密码。
+
+为保持现有用户可以覆盖安装，应继续复用当前固定密钥库，不要在新旧版本之间更换证书。`workflow_dispatch` 手动构建仍生成带 `android-debug` 标识的测试产物，不会上传到 Release。
+
 ## 📁 项目结构
 
 ```

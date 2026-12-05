@@ -1,6 +1,7 @@
 import type {
   Accent,
   AppState,
+  Countdown,
   CountdownCalendar,
   CountdownRepeat,
   CountdownStyle,
@@ -22,6 +23,8 @@ import type {
 import { MAX_INTERVAL_DAYS, MIN_INTERVAL_DAYS } from "../lib/countdown";
 import { TIMER_PRESETS, defaultPresetValues } from "../lib/timerPresets";
 import { MINUTES_RANGE } from "../lib/timer";
+import { daysInMonth } from "../lib/date";
+import { lunarToSolar } from "../lib/lunar";
 
 export const THEME_STORAGE_KEY = "fd-theme";
 
@@ -131,6 +134,41 @@ const asPoint = (value: unknown): Point | null => {
     : null;
 };
 
+/** Validates a real Gregorian date instead of relying on Date's rollover. */
+export function isValidSolarDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  return (
+    year >= 1 &&
+    year <= 9999 &&
+    month >= 1 &&
+    month <= 12 &&
+    day >= 1 &&
+    day <= daysInMonth(year, month)
+  );
+}
+
+/** Lunar countdowns use the same YYYY-MM-DD storage shape as solar ones. */
+export function isValidCountdownDate(
+  value: unknown,
+  calendar: unknown,
+  leapMonth: unknown,
+): value is string {
+  if (!isValidSolarDate(value)) return false;
+  if (calendar !== "lunar") return true;
+  const [year, month, day] = value.split("-").map(Number);
+  return lunarToSolar(year, month, day, leapMonth === true) !== null;
+}
+
+function uniqueById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+}
+
 const isTag = (value: unknown): value is Tag => {
   if (!value || typeof value !== "object") return false;
   const t = value as Partial<Tag>;
@@ -139,6 +177,27 @@ const isTag = (value: unknown): value is Tag => {
     t.id !== "" &&
     typeof t.name === "string" &&
     typeof t.color === "string"
+  );
+};
+
+const isTodo = (value: unknown): value is Todo => {
+  if (!value || typeof value !== "object") return false;
+  const todo = value as Partial<Todo>;
+  return (
+    typeof todo.id === "string" &&
+    todo.id !== "" &&
+    typeof todo.title === "string"
+  );
+};
+
+const isCountdown = (value: unknown): value is Countdown => {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<Countdown>;
+  return (
+    typeof item.id === "string" &&
+    item.id !== "" &&
+    typeof item.title === "string" &&
+    isValidCountdownDate(item.date, item.calendar, item.leapMonth)
   );
 };
 
@@ -151,7 +210,7 @@ const isSubStep = (value: unknown): value is SubStep => {
 /** Keeps only well-formed checklist items, defaulting `done` to false. */
 function sanitizeSteps(value: unknown): SubStep[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(isSubStep).map((step) => ({
+  return uniqueById(value.filter(isSubStep)).map((step) => ({
     id: step.id,
     title: step.title,
     done: asBool(step.done, false),
@@ -245,10 +304,11 @@ function sanitizeFocusByDay(value: unknown): FocusByDay {
   if (!value || typeof value !== "object") return {};
   const out: FocusByDay = {};
   for (const [date, raw] of Object.entries(value as Record<string, unknown>)) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
-    const stat = (raw ?? {}) as Partial<DayStat>;
-    const minutes = asNumber(stat.minutes, 0);
-    const count = asNumber(stat.count, 0);
+    if (!isValidSolarDate(date) || !raw || typeof raw !== "object") continue;
+    const stat = raw as Partial<DayStat>;
+    const minutes = asNumber(stat.minutes, -1);
+    const count = asNumber(stat.count, -1);
+    if (minutes < 0 || count < 0) continue;
     if (minutes > 0 || count > 0) out[date] = { minutes, count };
   }
   return out;
@@ -284,20 +344,33 @@ export function sanitizeState(input: unknown): AppState {
       ? timer.mode
       : defaultTimer.mode;
   const timerTiming: TimerTiming =
-    timer.timing === "stopwatch" ? "stopwatch" : "countdown";
+    timer.timing === "stopwatch" && timerMode === "work" ? "stopwatch" : "countdown";
   const modeDuration = fallbackDuration(timerMode, timerTiming, settings);
 
-  const tags = Array.isArray(raw.tags) ? raw.tags.filter(isTag) : defaultTags;
+  const tags = Array.isArray(raw.tags)
+    ? uniqueById(raw.tags.filter(isTag))
+    : defaultTags;
   const knownTagIds = new Set(tags.map((t) => t.id));
 
   const todos = rolloverRepeats(
-    (Array.isArray(raw.todos) ? raw.todos : []).map((todo) => ({
-      ...todo,
+    uniqueById((Array.isArray(raw.todos) ? raw.todos : []).filter(isTodo)).map((todo) => ({
+      id: todo.id,
+      title: todo.title,
+      done: asBool(todo.done, false),
+      estimate: Math.min(12, Math.max(1, Math.round(asNumber(todo.estimate, 1)))),
+      completed: Math.max(0, Math.round(asNumber(todo.completed, 0))),
+      priority:
+        todo.priority === 0 || todo.priority === 1 || todo.priority === 2 ? todo.priority : 1,
       // Drop references to tags the user deleted.
-      tags: Array.isArray(todo.tags) ? todo.tags.filter((id) => knownTagIds.has(id)) : [],
+      tags: Array.isArray(todo.tags)
+        ? todo.tags.filter((id): id is string => typeof id === "string" && knownTagIds.has(id))
+        : [],
       steps: sanitizeSteps(todo.steps),
       repeat: todo.repeat === "daily" ? ("daily" as const) : ("none" as const),
       focusMinutes: Math.max(0, Math.round(asNumber(todo.focusMinutes, 0))),
+      createdAt: asNumber(todo.createdAt, 0),
+      doneAt:
+        typeof todo.doneAt === "number" && Number.isFinite(todo.doneAt) ? todo.doneAt : undefined,
     })),
   );
 
@@ -317,7 +390,9 @@ export function sanitizeState(input: unknown): AppState {
   const merged: AppState = {
     todos,
     tags,
-    countdowns: (Array.isArray(raw.countdowns) ? raw.countdowns : []).map((entry) => {
+    countdowns: uniqueById(
+      (Array.isArray(raw.countdowns) ? raw.countdowns : []).filter(isCountdown),
+    ).map((entry) => {
       const repeat = sanitizeCountdownRepeat(entry);
       const calendar: CountdownCalendar = entry.calendar === "lunar" ? "lunar" : "solar";
       const leapMonth = calendar === "lunar" && entry.leapMonth === true;
@@ -333,7 +408,12 @@ export function sanitizeState(input: unknown): AppState {
           ? entry.subtitleEn.trim()
           : undefined;
       return {
-        ...entry,
+        id: entry.id,
+        title: entry.title,
+        date: entry.date,
+        color: typeof entry.color === "string" ? entry.color : TAG_COLORS[0],
+        note: typeof entry.note === "string" ? entry.note : undefined,
+        pinned: asBool(entry.pinned, false),
         repeat: safeRepeat,
         intervalDays,
         style,
@@ -341,14 +421,15 @@ export function sanitizeState(input: unknown): AppState {
         calendar,
         leapMonth,
         widgetPos: asPoint(entry.widgetPos) ?? undefined,
+        createdAt: asNumber(entry.createdAt, 0),
       };
     }),
     settings: {
-      workMin: asNumber(settings.workMin, defaultSettings.workMin),
-      shortMin: asNumber(settings.shortMin, defaultSettings.shortMin),
-      longMin: asNumber(settings.longMin, defaultSettings.longMin),
+      workMin: clampMinutes(settings.workMin, MINUTES_RANGE.work, defaultSettings.workMin),
+      shortMin: clampMinutes(settings.shortMin, MINUTES_RANGE.short, defaultSettings.shortMin),
+      longMin: clampMinutes(settings.longMin, MINUTES_RANGE.long, defaultSettings.longMin),
       presetValues: sanitizePresets(settings.presetValues),
-      longEvery: asNumber(settings.longEvery, defaultSettings.longEvery),
+      longEvery: Math.min(8, Math.max(2, Math.round(asNumber(settings.longEvery, defaultSettings.longEvery)))),
       dailyGoalMin: Math.min(
         720,
         Math.max(0, asNumber(settings.dailyGoalMin, defaultSettings.dailyGoalMin)),
@@ -410,18 +491,34 @@ export function sanitizeState(input: unknown): AppState {
       timing: timerTiming,
       duration: Math.max(0, asNumber(timer.duration, modeDuration)),
       running: asBool(timer.running, false),
-      endAt: typeof timer.endAt === "number" ? timer.endAt : null,
+      endAt:
+        typeof timer.endAt === "number" && Number.isFinite(timer.endAt) ? timer.endAt : null,
       remaining: Math.max(0, asNumber(timer.remaining, modeDuration)),
       startedAt:
-        timer.timing === "stopwatch" && typeof timer.startedAt === "number"
+        timerTiming === "stopwatch" &&
+        typeof timer.startedAt === "number" &&
+        Number.isFinite(timer.startedAt)
           ? timer.startedAt
           : null,
-      round: asNumber(timer.round, 0),
+      round: Math.max(0, Math.round(asNumber(timer.round, 0))),
       activeTodoId: typeof timer.activeTodoId === "string" ? timer.activeTodoId : null,
     },
     focusByDay,
   };
 
+  if (merged.timer.timing === "countdown" && merged.timer.duration <= 0) {
+    const safeDuration = fallbackDuration(timerMode, timerTiming, merged.settings);
+    merged.timer.running = false;
+    merged.timer.duration = safeDuration;
+    merged.timer.remaining = safeDuration;
+  }
+  if (
+    merged.timer.running &&
+    ((merged.timer.timing === "countdown" && merged.timer.endAt === null) ||
+      (merged.timer.timing === "stopwatch" && merged.timer.startedAt === null))
+  ) {
+    merged.timer.running = false;
+  }
   if (!merged.timer.running) merged.timer.endAt = null;
   if (!merged.timer.running) merged.timer.startedAt = null;
 

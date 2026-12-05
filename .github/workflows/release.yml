@@ -7,8 +7,34 @@ on:
   workflow_dispatch:
 
 jobs:
+  release-gate:
+    name: 发布测试与版本门禁
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Logic tests
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: npm run test:logic
+
+      - name: Verify release version
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: node scripts/verify-release-version.mjs
+
   windows:
     name: 构建 Windows 安装包
+    needs: release-gate
     runs-on: windows-latest
     permissions:
       contents: write
@@ -35,7 +61,7 @@ jobs:
 
       # 打 tag 时构建并直接发布 Release
       - name: Build and publish release
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -54,13 +80,13 @@ jobs:
 
       # 手动触发时只产出构建产物，方便测试
       - name: Build only
-        if: github.ref_type != 'tag'
+        if: github.event_name == 'workflow_dispatch'
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload installers
-        if: github.ref_type != 'tag'
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
         with:
           name: focusday-windows-installers

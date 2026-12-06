@@ -90,6 +90,8 @@ node scripts/fetch-installers.mjs vX.Y.Z
 78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0
 ```
 
+证书指纹由 `scripts/apk-cert-sha256.mjs` 直接解析 APK Signing Block 得到，不依赖 `apksigner` 的文本输出格式；`apksigner verify` 只负责签名完整性校验。排障时先看该步骤打印的 `Actual certificate SHA-256`。
+
 - 该证书来自历史稳定密钥（`ANDROID_DEBUG_KEYSTORE_BASE64`，别名 `androiddebugkey`，密码 `android`），v0.18.1 及更早版本均使用它
 - `scripts/configure-android-signing.mjs` 会用 `keytool` 读取候选密钥指纹：优先 `ANDROID_KEYSTORE_BASE64`，不匹配时回退历史密钥；都不匹配会在构建前失败并打印实际指纹
 - **不要**为了通过校验而修改期望指纹；更换签名密钥会导致老用户无法覆盖升级

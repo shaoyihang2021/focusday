@@ -1,6 +1,6 @@
 import type { AppState } from "../types";
 import { isTauri } from "./env";
-import { isValidCountdownDate, isValidSolarDate, sanitizeState } from "../store/defaults";
+import { ACCENTS, isValidCountdownDate, isValidSolarDate, sanitizeState } from "../store/defaults";
 import { todayISO } from "./date";
 
 type JsonObject = Record<string, unknown>;
@@ -107,7 +107,7 @@ function validateSettings(settings: JsonObject): void {
   optional(settings, "widgetSkin", (value) => ["glass", "solid", "outline", "ghost"].includes(value as string), "设置");
   optional(settings, "noise", (value) => ["off", "white", "pink", "brown", "rain", "cafe"].includes(value as string), "设置");
   optional(settings, "theme", (value) => ["light", "dark", "system"].includes(value as string), "设置");
-  optional(settings, "accent", (value) => ["tomato", "ocean", "violet", "forest", "amber"].includes(value as string), "设置");
+  optional(settings, "accent", (value) => ACCENTS.includes(value as never), "设置");
   if (settings.widgetShow !== undefined) {
     if (!isObject(settings.widgetShow)) invalid("设置的 widgetShow 必须是对象");
     for (const key of ["ring", "today", "countdown", "todo"]) {

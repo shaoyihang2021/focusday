@@ -4,6 +4,7 @@ import { useAppStore } from "../store/useAppStore";
 import { countdownInfo } from "../lib/date";
 import { todayStat } from "../lib/stats";
 import { cn } from "../lib/cn";
+import { BrandMark } from "./BrandMark";
 
 const NAV: { value: View; label: string; Icon: typeof Timer }[] = [
   { value: "pomodoro", label: "番茄钟", Icon: Timer },
@@ -33,9 +34,7 @@ export function Sidebar({ view, onChange }: Props) {
   return (
     <aside className="hidden w-[212px] shrink-0 flex-col gap-1 border-r border-line bg-sidebar px-3 py-4 md:flex">
       <div className="mb-4 flex items-center gap-2.5 px-2">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-white shadow-sm">
-          <Timer size={18} />
-        </div>
+        <BrandMark size={36} className="shrink-0 shadow-sm" />
         <div className="leading-tight">
           <p className="text-sm font-bold tracking-tight text-ink">FocusDay</p>
           <p className="text-[11px] text-muted">专注 · 待办 · 倒数</p>
@@ -103,7 +102,13 @@ export function MobileNav({ view, onChange }: Props) {
               active ? "text-brand" : "text-muted",
             )}
           >
-            <Icon size={19} className={active ? "text-brand" : "text-muted"} />
+            <Icon
+              size={19}
+              className={cn(
+                "transition-transform duration-200",
+                active ? "scale-110 text-brand" : "text-muted",
+              )}
+            />
             {label}
           </button>
         );

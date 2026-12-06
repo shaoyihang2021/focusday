@@ -605,7 +605,19 @@ function EditDialog({ item, onClose }: { item: Countdown; onClose: () => void })
   );
 }
 
-export default function CountdownView() {
+interface CountdownViewProps {
+  sorting: boolean;
+  onSortingChange: (sorting: boolean) => void;
+  createOpen: boolean;
+  onCreateOpenChange: (open: boolean) => void;
+}
+
+export default function CountdownView({
+  sorting,
+  onSortingChange,
+  createOpen,
+  onCreateOpenChange,
+}: CountdownViewProps) {
   const countdowns = useAppStore((s) => s.countdowns);
   const addCountdown = useAppStore((s) => s.addCountdown);
   const setCountdownOrder = useAppStore((s) => s.setCountdownOrder);
@@ -620,8 +632,6 @@ export default function CountdownView() {
   const [calendar, setCalendar] = useState<CountdownCalendar>("solar");
   const [lunar, setLunar] = useState<LunarDraft>(() => solarToLunar(new Date()));
   const [editing, setEditing] = useState<Countdown | null>(null);
-  const [sorting, setSorting] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
   const mobile = useMediaQuery("(max-width: 767px)");
 
   const now = new Date(useNow(60_000));
@@ -676,7 +686,7 @@ export default function CountdownView() {
     setDate(todayISO());
     setRepeat("none");
     setCalendar("solar");
-    setCreateOpen(false);
+    onCreateOpenChange(false);
   };
 
   const lunarValid =
@@ -753,20 +763,7 @@ export default function CountdownView() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-      {mobile ? (
-        <div className="flex items-center justify-end">
-          <button
-            type="button"
-            aria-label="新建倒数日"
-            onClick={() => setCreateOpen(true)}
-            className="fd-primary grid h-11 w-11 place-items-center rounded-full shadow-lg transition-transform active:scale-95"
-          >
-            <Plus size={22} />
-          </button>
-        </div>
-      ) : (
-        newForm
-      )}
+      {mobile ? null : newForm}
 
       {!mobile ? (
         <p className="text-[11px] text-muted">
@@ -776,11 +773,11 @@ export default function CountdownView() {
         </p>
       ) : null}
 
-      {items.length > 0 ? (
+      {mobile && items.length > 0 ? (
         <div className="flex items-center justify-end">
           <button
             type="button"
-            onClick={() => setSorting((value) => !value)}
+            onClick={() => onSortingChange(!sorting)}
             className={cn(
               "rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors",
               sorting
@@ -877,12 +874,12 @@ export default function CountdownView() {
 
       {editing ? <EditDialog item={editing} onClose={() => setEditing(null)} /> : null}
 
-      {mobile && createOpen
+      {createOpen
         ? createPortal(
             <div
               className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4"
               onMouseDown={(event) => {
-                if (event.target === event.currentTarget) setCreateOpen(false);
+                if (event.target === event.currentTarget) onCreateOpenChange(false);
               }}
             >
               <div
@@ -897,7 +894,7 @@ export default function CountdownView() {
                   <button
                     type="button"
                     aria-label="关闭"
-                    onClick={() => setCreateOpen(false)}
+                    onClick={() => onCreateOpenChange(false)}
                     className="grid h-8 w-8 place-items-center rounded-full text-muted transition-colors hover:bg-solid hover:text-ink"
                   >
                     <X size={16} />

@@ -27,7 +27,7 @@ import {
 } from "./defaults";
 import { broadcastState, loadState, onRemoteState, saveState } from "./persist";
 import { durationFor, initialSeconds, minutesKeyFor, roundMinutes } from "../lib/timer";
-import { activePresetId, rememberPresetEdit } from "../lib/timerPresets";
+import { activePresetId, defaultPresetValues, rememberPresetEdit } from "../lib/timerPresets";
 import { todayISO } from "../lib/date";
 import { ensureNotificationPermission, notify, playChime } from "../lib/notify";
 import { applyAccent, applyTheme } from "../lib/theme";
@@ -88,6 +88,8 @@ interface Actions {
   updateSettings: (patch: Partial<Settings>, options?: { rememberPreset?: boolean }) => void;
   /** Applies a preset chip using the numbers it currently remembers. */
   applyPreset: (id: PresetId) => void;
+  /** Restores the three quick presets to their factory numbers and syncs the current lengths. */
+  resetPresets: () => void;
   setTheme: (theme: ThemeMode) => void;
 
   /** Shows / hides the desktop widget; every entry point shares this state. */
@@ -369,6 +371,27 @@ export const useAppStore = create<Store>((set, get) => ({
     const next: Settings = { ...settings, ...values };
     const key = minutesKeyFor(timer.mode);
     const changed = values[key] !== settings[key];
+    const stopwatchFocus = timer.timing === "stopwatch" && timer.mode === "work";
+    const nextTimer =
+      changed && !timer.running && !stopwatchFocus
+        ? { ...timer, remaining: durationFor(timer.mode, next), duration: durationFor(timer.mode, next) }
+        : timer;
+    set({ settings: next, timer: nextTimer });
+  },
+
+  resetPresets: () => {
+    const { settings, timer } = get();
+    const activeId = activePresetId(settings);
+    const factory = activeId ? defaultPresetValues[activeId] : null;
+    const next: Settings = {
+      ...settings,
+      presetValues: { ...defaultPresetValues },
+      // When the current lengths match a preset, restoring that preset's
+      // factory numbers also re-arms the clock so the change is visible.
+      ...(factory ? factory : {}),
+    };
+    const key = minutesKeyFor(timer.mode);
+    const changed = factory ? factory[key] !== settings[key] : false;
     const stopwatchFocus = timer.timing === "stopwatch" && timer.mode === "work";
     const nextTimer =
       changed && !timer.running && !stopwatchFocus

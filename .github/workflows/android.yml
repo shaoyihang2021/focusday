@@ -5,6 +5,11 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "可选：为已有 Release 构建正式 APK（如 v0.18.2），留空则构建调试 APK"
+        required: false
+        type: string
 
 jobs:
   android:
@@ -12,6 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      IS_RELEASE: ${{ github.event_name == 'push' || (inputs.release_tag || '') != '' }}
+      RELEASE_TAG: ${{ (inputs.release_tag || '') != '' && inputs.release_tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node
@@ -22,11 +30,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Logic tests
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: env.IS_RELEASE == 'true'
         run: npm run test:logic
       - name: Verify release version
-        if: github.event_name == 'push' && github.ref_type == 'tag'
-        run: node scripts/verify-release-version.mjs
+        if: env.IS_RELEASE == 'true'
+        run: node scripts/verify-release-version.mjs "$RELEASE_TAG"
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -50,20 +58,24 @@ jobs:
       - name: Generate Android project
         run: npx tauri android init --ci
       - name: Configure release signing
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: env.IS_RELEASE == 'true'
         env:
+          EXPECTED_CERT_SHA256: "78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0"
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          ANDROID_DEBUG_KEY_ALIAS: ${{ secrets.ANDROID_DEBUG_KEY_ALIAS }}
+          ANDROID_DEBUG_KEY_PASSWORD: ${{ secrets.ANDROID_DEBUG_KEY_PASSWORD }}
         run: node scripts/configure-android-signing.mjs
       - name: Build release APK
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: env.IS_RELEASE == 'true'
         run: npx tauri android build --apk --target aarch64 --ci
       - name: Build debug APK
-        if: github.event_name == 'workflow_dispatch'
+        if: env.IS_RELEASE != 'true'
         run: npx tauri android build --debug --apk --target aarch64 --ci
       - name: Verify release APK
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: env.IS_RELEASE == 'true'
         env:
           EXPECTED_CERT_SHA256: "78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0"
         run: |
@@ -77,6 +89,8 @@ jobs:
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
           mapfile -t digests < <("$apksigner" verify --print-certs "$apk" | awk -F': ' '/certificate SHA-256 digest:/ { print tolower($2) }')
           if [ "${#digests[@]}" -ne 1 ] || [ "${digests[0]}" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "Expected certificate SHA-256: $EXPECTED_CERT_SHA256"
+            echo "Actual certificate SHA-256: ${digests[*]:-<none>}"
             echo "::error::Release APK certificate SHA-256 does not match the expected FocusDay certificate."
             exit 1
           fi
@@ -88,15 +102,15 @@ jobs:
           fi
           echo "APK_SOURCE=$(realpath "$apk")" >> "$GITHUB_ENV"
       - name: Collect release APK
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: env.IS_RELEASE == 'true'
         run: |
           set -euo pipefail
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           destination="FocusDay_${version}_android.apk"
           cp "$APK_SOURCE" "$destination"
           echo "APK=$PWD/$destination" >> "$GITHUB_ENV"
       - name: Collect debug APK
-        if: github.event_name == 'workflow_dispatch'
+        if: env.IS_RELEASE != 'true'
         run: |
           set -euo pipefail
           mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -type f -name "*.apk" -path '*/debug/*' ! -name '*-unsigned.apk' -print)
@@ -109,28 +123,28 @@ jobs:
           cp "${apks[0]}" "$destination"
           echo "APK=$PWD/$destination" >> "$GITHUB_ENV"
       - name: Upload release artifact
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: env.IS_RELEASE == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: focusday-android
           path: FocusDay_*_android.apk
           if-no-files-found: error
       - name: Upload debug artifact
-        if: github.event_name == 'workflow_dispatch'
+        if: env.IS_RELEASE != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: focusday-android-debug
           path: FocusDay_*_android-debug.apk
           if-no-files-found: error
       - name: Attach APK to release
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: env.IS_RELEASE == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            if ! gh release create "$GITHUB_REF_NAME" --title "FocusDay $GITHUB_REF_NAME" --notes "FocusDay $GITHUB_REF_NAME"; then
-              gh release view "$GITHUB_REF_NAME" > /dev/null
+          if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+            if ! gh release create "$RELEASE_TAG" --title "FocusDay $RELEASE_TAG" --notes "FocusDay $RELEASE_TAG"; then
+              gh release view "$RELEASE_TAG" > /dev/null
             fi
           fi
-          gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+          gh release upload "$RELEASE_TAG" "$APK" --clobber

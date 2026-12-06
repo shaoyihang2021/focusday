@@ -194,11 +194,19 @@ git push origin v0.11.0
 
 标签必须为 `vX.Y.Z`，并与 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml` 的版本完全一致；发布前会自动运行逻辑测试和版本门禁。Android 标签发布还需配置以下仓库 Secrets：
 
-- `ANDROID_KEYSTORE_BASE64`：现有正式 keystore 的 Base64 内容
-- `ANDROID_KEY_ALIAS`：正式签名密钥别名
-- `ANDROID_KEY_PASSWORD`：keystore 与密钥的密码
+- `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEY_ALIAS` / `ANDROID_KEY_PASSWORD`：正式签名密钥（推荐）
+- `ANDROID_DEBUG_KEYSTORE_BASE64`：历史稳定密钥，v0.18.1 及更早版本的 APK 由它签名（证书 SHA-256：`78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0`）。当上面的密钥证书与之不一致时，工作流会自动回退到该密钥（别名 `androiddebugkey`，密码 `android`），保证老用户能覆盖升级。
+- 签名校验：Configure 步骤会用 `keytool` 读取证书指纹，与上述 SHA-256 不一致时在构建前直接失败，避免产出无法升级的 APK。
 
-三者必须配套，升级必须复用当前正式证书（SHA-256：`78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0`），不要改用临时 debug key 或 `ANDROID_DEBUG_KEYSTORE_BASE64`，否则用户无法覆盖升级。手动触发仅生成带 `android-debug` 标识的调试 Artifact，不上传 Release。
+如需为已有 Release 补发 APK（例如某次 Android 构建失败），在 Actions 中手动运行 `Android` 工作流，并将 `release_tag` 填为目标标签（如 `v0.18.2`）。
+
+构建完成后取回 3 种安装包到本地 `releases/<tag>/`（该目录不会提交到 Git）：
+
+```bash
+npm run release:fetch -- v0.18.2
+# 省略标签时取最新 Release
+npm run release:fetch
+```
 
 ## 📁 项目结构
 

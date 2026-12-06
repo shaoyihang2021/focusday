@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "app:dev": "tauri dev",
-    "app:build": "tauri build"
+    "app:build": "tauri build",
+    "release:fetch": "node scripts/fetch-installers.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",

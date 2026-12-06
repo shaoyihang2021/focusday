@@ -397,6 +397,7 @@ export const useAppStore = create<Store>((set, get) => ({
     const fresh = timer.remaining <= 0;
     const remaining = fresh ? initialSeconds(timer.mode, settings, timer.timing) : timer.remaining;
     const duration = fresh || timer.duration <= 0 ? remaining : timer.duration;
+    if (!Number.isFinite(remaining) || !Number.isFinite(duration) || remaining <= 0 || duration <= 0) return;
     set({
       timer: {
         ...timer,
@@ -554,20 +555,26 @@ export const useAppStore = create<Store>((set, get) => ({
   completeSession: () => {
     const { timer, settings, todos, focusByDay } = get();
     const finished = timer.mode;
+    const workedMinutes = finished === "work" ? roundMinutes(timer) : 0;
+    if (finished === "work" && timer.timing === "countdown" && workedMinutes <= 0) {
+      const safeDuration = initialSeconds(timer.mode, settings, timer.timing);
+      set({
+        timer: { ...timer, running: false, endAt: null, startedAt: null, remaining: safeDuration, duration: safeDuration },
+      });
+      return;
+    }
     const every = Math.max(1, settings.longEvery);
     const nextRound = finished === "work" ? timer.round + 1 : timer.round;
     const nextMode: TimerMode =
       finished === "work" ? (nextRound % every === 0 ? "long" : "short") : "work";
     const nextDuration = initialSeconds(nextMode, settings, timer.timing);
     const autoStart =
-      settings.autoStart && !(timer.timing === "stopwatch" && nextMode === "work");
+      settings.autoStart && nextDuration > 0 && !(timer.timing === "stopwatch" && nextMode === "work");
     // Credit the length this round actually ran, not whatever the preset says
     // now — a mid-round preset change must not rewrite finished sessions.
-    const workedMinutes = finished === "work" ? roundMinutes(timer) : 0;
-
     const activeId = timer.activeTodoId;
     const nextTodos =
-      finished === "work" && activeId
+      finished === "work" && workedMinutes > 0 && activeId
         ? todos.map((t) =>
             t.id === activeId
               ? { ...t, completed: t.completed + 1, focusMinutes: t.focusMinutes + workedMinutes }
@@ -577,7 +584,7 @@ export const useAppStore = create<Store>((set, get) => ({
 
     // Record the finished focus session into the daily history (used by stats).
     let nextFocusByDay = focusByDay;
-    if (finished === "work") {
+    if (finished === "work" && workedMinutes > 0) {
       const key = todayISO();
       const previous = focusByDay[key] ?? { minutes: 0, count: 0 };
       nextFocusByDay = {

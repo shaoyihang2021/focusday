@@ -1,6 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Pencil, Pin, Plus, Trash2, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronUp,
+  Pencil,
+  Pin,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useNow } from "../hooks/useNow";
 import { countdownInfo, dateKey, formatDate, parseDay, todayISO, weekdayName, type CountdownInfo } from "../lib/date";
 import {
@@ -18,6 +29,7 @@ import {
   repeatText,
 } from "../lib/countdown";
 import { Card, ConfirmDialog, EmptyState, Segmented } from "./ui";
+import { ColorSwatch } from "./ColorSwatch";
 import DateWheel, { LunarDateWheel } from "./DateWheel";
 import { isDesktopRuntime } from "../lib/env";
 import { cn } from "../lib/cn";
@@ -48,16 +60,12 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (color: str
   return (
     <div className="flex h-10 items-center gap-1.5 rounded-xl border border-line bg-card px-2">
       {COLORS.map((color) => (
-        <button
+        <ColorSwatch
           key={color}
-          type="button"
-          aria-label={`标记色 ${color}`}
+          color={color}
+          selected={value === color}
+          label={`标记色 ${color}`}
           onClick={() => onChange(color)}
-          style={{ backgroundColor: color }}
-          className={cn(
-            "h-6 w-6 rounded-full transition-transform",
-            value === color ? "scale-110 ring-2 ring-offset-2 ring-offset-transparent" : "opacity-70",
-          )}
         />
       ))}
     </div>
@@ -303,15 +311,70 @@ function CardActions({ item, onEdit }: CardActionsProps) {
   );
 }
 
+/** Up / down reordering controls shown on every card while sorting. */
+function SortButtons({
+  canUp,
+  canDown,
+  onUp,
+  onDown,
+  poster,
+}: {
+  canUp: boolean;
+  canDown: boolean;
+  onUp: () => void;
+  onDown: () => void;
+  poster?: boolean;
+}) {
+  const base =
+    "grid h-8 w-8 place-items-center rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-35";
+  const tone = poster
+    ? "border-white/20 text-white/80 hover:bg-white/10"
+    : "border-line text-muted hover:bg-solid hover:text-ink";
+  return (
+    <div className="mt-3 flex justify-end gap-2">
+      <button
+        type="button"
+        aria-label="上移"
+        title="上移"
+        disabled={!canUp}
+        onClick={onUp}
+        className={cn(base, tone)}
+      >
+        <ChevronUp size={16} />
+      </button>
+      <button
+        type="button"
+        aria-label="下移"
+        title="下移"
+        disabled={!canDown}
+        onClick={onDown}
+        className={cn(base, tone)}
+      >
+        <ChevronDown size={16} />
+      </button>
+    </div>
+  );
+}
+
 /** The reference look: black panel, red rule, oversized number, English line. */
 function WanderingCard({
   item,
   info,
   onEdit,
+  sorting,
+  canUp,
+  canDown,
+  onUp,
+  onDown,
 }: {
   item: Countdown;
   info: CountdownInfo;
   onEdit: () => void;
+  sorting: boolean;
+  canUp: boolean;
+  canDown: boolean;
+  onUp: () => void;
+  onDown: () => void;
 }) {
   const { lead, value, unitCn, lines } = posterContent(item, info);
 
@@ -360,6 +423,10 @@ function WanderingCard({
         </span>
         {item.note ? <span className="w-full truncate">{item.note}</span> : null}
       </div>
+
+      {sorting ? (
+        <SortButtons canUp={canUp} canDown={canDown} onUp={onUp} onDown={onDown} poster />
+      ) : null}
     </Card>
   );
 }
@@ -541,6 +608,7 @@ function EditDialog({ item, onClose }: { item: Countdown; onClose: () => void })
 export default function CountdownView() {
   const countdowns = useAppStore((s) => s.countdowns);
   const addCountdown = useAppStore((s) => s.addCountdown);
+  const setCountdownOrder = useAppStore((s) => s.setCountdownOrder);
 
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(todayISO());
@@ -552,6 +620,9 @@ export default function CountdownView() {
   const [calendar, setCalendar] = useState<CountdownCalendar>("solar");
   const [lunar, setLunar] = useState<LunarDraft>(() => solarToLunar(new Date()));
   const [editing, setEditing] = useState<Countdown | null>(null);
+  const [sorting, setSorting] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const mobile = useMediaQuery("(max-width: 767px)");
 
   const now = new Date(useNow(60_000));
 
@@ -559,12 +630,29 @@ export default function CountdownView() {
     const enriched = countdowns.map((c) => ({ item: c, info: countdownInfo(c, now) }));
     return enriched.sort((a, b) => {
       if (a.item.pinned !== b.item.pinned) return a.item.pinned ? -1 : 1;
+      // A manual order wins inside the same pinned group; cards without one
+      // fall to the end of that group.
+      if (a.item.order !== undefined || b.item.order !== undefined) {
+        const aOrder = a.item.order ?? Number.POSITIVE_INFINITY;
+        const bOrder = b.item.order ?? Number.POSITIVE_INFINITY;
+        if (aOrder !== bOrder) return aOrder - bOrder;
+      }
       const aFuture = a.info.upcoming;
       const bFuture = b.info.upcoming;
       if (aFuture !== bFuture) return aFuture ? -1 : 1;
       return aFuture ? a.info.days - b.info.days : b.info.days - a.info.days;
     });
   }, [countdowns, now]);
+
+  /** Swaps two adjacent cards, never crossing the pinned / unpinned boundary. */
+  const moveItem = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= items.length) return;
+    if (items[target].item.pinned !== items[index].item.pinned) return;
+    const ids = items.map(({ item }) => item.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    setCountdownOrder(ids);
+  };
 
   const submit = () => {
     const lunarDate = `${lunar.year}-${`${lunar.month}`.padStart(2, "0")}-${`${lunar.day}`.padStart(2, "0")}`;
@@ -588,15 +676,15 @@ export default function CountdownView() {
     setDate(todayISO());
     setRepeat("none");
     setCalendar("solar");
+    setCreateOpen(false);
   };
 
   const lunarValid =
     calendar === "solar" ||
     lunarToSolar(lunar.year, lunar.month, lunar.day, lunar.leap) !== null;
 
-  return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-      <Card className="fd-pop p-4">
+  const newForm = (
+    <Card className="fd-pop p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
           <div className="flex-1">
             <label className="mb-1.5 block text-xs font-medium text-muted">事件名称</label>
@@ -660,13 +748,50 @@ export default function CountdownView() {
             onEnter={submit}
           />
         </div>
-      </Card>
+    </Card>
+  );
 
-      <p className="text-[11px] text-muted">
-        {isDesktopRuntime()
-          ? "点卡片右上角的图钉，会在桌面为这条倒数日单独生成一个小部件；再点一次即可收回。"
-          : "倒数日会每天自动计算剩余天数，支持阳历 / 阴历与多种重复方式。"}
-      </p>
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+      {mobile ? (
+        <div className="flex items-center justify-end">
+          <button
+            type="button"
+            aria-label="新建倒数日"
+            onClick={() => setCreateOpen(true)}
+            className="fd-primary grid h-11 w-11 place-items-center rounded-full shadow-lg transition-transform active:scale-95"
+          >
+            <Plus size={22} />
+          </button>
+        </div>
+      ) : (
+        newForm
+      )}
+
+      {!mobile ? (
+        <p className="text-[11px] text-muted">
+          {isDesktopRuntime()
+            ? "点卡片右上角的图钉，会在桌面为这条倒数日单独生成一个小部件；再点一次即可收回。"
+            : "倒数日会每天自动计算剩余天数，支持阳历 / 阴历与多种重复方式。"}
+        </p>
+      ) : null}
+
+      {items.length > 0 ? (
+        <div className="flex items-center justify-end">
+          <button
+            type="button"
+            onClick={() => setSorting((value) => !value)}
+            className={cn(
+              "rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors",
+              sorting
+                ? "border-transparent bg-brand text-white"
+                : "border-line bg-card text-ink hover:bg-solid",
+            )}
+          >
+            {sorting ? "完成" : "排序"}
+          </button>
+        </div>
+      ) : null}
 
       {items.length === 0 ? (
         <Card className="fd-pop">
@@ -678,13 +803,21 @@ export default function CountdownView() {
         </Card>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map(({ item, info }) =>
-            item.style === "wandering" ? (
+          {items.map(({ item, info }, index) => {
+            const canUp = index > 0 && items[index - 1].item.pinned === item.pinned;
+            const canDown =
+              index < items.length - 1 && items[index + 1].item.pinned === item.pinned;
+            return item.style === "wandering" ? (
               <WanderingCard
                 key={item.id}
                 item={item}
                 info={info}
                 onEdit={() => setEditing(item)}
+                sorting={sorting}
+                canUp={canUp}
+                canDown={canDown}
+                onUp={() => moveItem(index, -1)}
+                onDown={() => moveItem(index, 1)}
               />
             ) : (
               <Card
@@ -727,13 +860,55 @@ export default function CountdownView() {
                     {item.note}
                   </p>
                 ) : null}
+
+                {sorting ? (
+                  <SortButtons
+                    canUp={canUp}
+                    canDown={canDown}
+                    onUp={() => moveItem(index, -1)}
+                    onDown={() => moveItem(index, 1)}
+                  />
+                ) : null}
               </Card>
-            ),
-          )}
+            );
+          })}
         </div>
       )}
 
       {editing ? <EditDialog item={editing} onClose={() => setEditing(null)} /> : null}
+
+      {mobile && createOpen
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setCreateOpen(false);
+              }}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="新建倒数日"
+                className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-card shadow-2xl"
+                onMouseDown={(event) => event.stopPropagation()}
+              >
+                <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-card px-4 py-3">
+                  <h2 className="text-sm font-semibold text-ink">新建倒数日</h2>
+                  <button
+                    type="button"
+                    aria-label="关闭"
+                    onClick={() => setCreateOpen(false)}
+                    className="grid h-8 w-8 place-items-center rounded-full text-muted transition-colors hover:bg-solid hover:text-ink"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="p-3">{newForm}</div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

@@ -21,6 +21,7 @@ import { useAppStore } from "../store/useAppStore";
 import { widgetScale } from "../store/defaults";
 import { TIMER_PRESETS, activePresetId, presetHint } from "../lib/timerPresets";
 import { Card, ConfirmDialog, Segmented, Stepper, Toggle } from "./ui";
+import { ColorSwatch } from "./ColorSwatch";
 import ManualSection from "./ManualSection";
 import {
   applyWidgetWindowSettings,
@@ -428,28 +429,16 @@ export default function SettingsView() {
         </Row>
         <Row label="主题配色" hint="统一改变按钮、进度环与选中态的强调色">
           <div className="flex items-center gap-1.5">
-            {ACCENT_SWATCH.map((accent) => {
-              const active = settings.accent === accent.value;
-              return (
-                <button
-                  key={accent.value}
-                  type="button"
-                  title={accent.label}
-                  onClick={() => updateSettings({ accent: accent.value })}
-                  className={
-                    "grid h-7 w-7 place-items-center rounded-full border transition-transform " +
-                    (active
-                      ? "scale-110 border-transparent ring-2 ring-brand ring-offset-2 ring-offset-card"
-                      : "border-line hover:scale-105")
-                  }
-                >
-                  <span
-                    className="h-4 w-4 rounded-full"
-                    style={{ backgroundColor: accent.color }}
-                  />
-                </button>
-              );
-            })}
+            {ACCENT_SWATCH.map((accent) => (
+              <ColorSwatch
+                key={accent.value}
+                color={accent.color}
+                selected={settings.accent === accent.value}
+                label={accent.label}
+                size="md"
+                onClick={() => updateSettings({ accent: accent.value })}
+              />
+            ))}
           </div>
         </Row>
       </Section>

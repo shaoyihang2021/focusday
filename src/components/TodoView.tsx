@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
   ChevronDown,
@@ -15,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { Card, ConfirmDialog, EmptyState, Segmented } from "./ui";
 import { cn } from "../lib/cn";
 import { humanizeMinutes } from "../lib/timer";
@@ -124,6 +126,8 @@ export default function TodoView() {
   const [tagToDelete, setTagToDelete] = useState<Tag | null>(null);
   const [todoToDelete, setTodoToDelete] = useState<Todo | null>(null);
   const [clearDoneOpen, setClearDoneOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const mobile = useMediaQuery("(max-width: 767px)");
 
   const toggleExpanded = (id: string) =>
     setExpanded((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -168,6 +172,7 @@ export default function TodoView() {
     setDraftTags([]);
     setRepeat("none");
     setFilter((f) => (f === "done" ? "open" : f));
+    setCreateOpen(false);
   };
 
   const submitTag = () => {
@@ -184,9 +189,8 @@ export default function TodoView() {
     setTagToDelete(null);
   };
 
-  return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      <Card className="fd-pop p-4">
+  const newForm = (
+    <Card className="fd-pop p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <input
@@ -269,6 +273,24 @@ export default function TodoView() {
           />
         </div>
       </Card>
+  );
+
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+      {mobile ? (
+        <div className="flex items-center justify-end">
+          <button
+            type="button"
+            aria-label="新建任务"
+            onClick={() => setCreateOpen(true)}
+            className="fd-primary grid h-11 w-11 place-items-center rounded-full shadow-lg transition-transform active:scale-95"
+          >
+            <Plus size={22} />
+          </button>
+        </div>
+      ) : (
+        newForm
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented options={FILTERS} value={filter} onChange={setFilter} />
@@ -620,6 +642,39 @@ export default function TodoView() {
         }}
         onCancel={() => setClearDoneOpen(false)}
       />
+
+      {mobile && createOpen
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setCreateOpen(false);
+              }}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="新建任务"
+                className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-line bg-card shadow-2xl"
+                onMouseDown={(event) => event.stopPropagation()}
+              >
+                <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-card px-4 py-3">
+                  <h2 className="text-sm font-semibold text-ink">新建任务</h2>
+                  <button
+                    type="button"
+                    aria-label="关闭"
+                    onClick={() => setCreateOpen(false)}
+                    className="grid h-8 w-8 place-items-center rounded-full text-muted transition-colors hover:bg-solid hover:text-ink"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="p-3">{newForm}</div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

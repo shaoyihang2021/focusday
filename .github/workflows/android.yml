@@ -57,6 +57,16 @@ jobs:
           workspaces: "./src-tauri -> target"
       - name: Generate Android project
         run: npx tauri android init --ci
+      - name: Apply app icons
+        run: |
+          set -euo pipefail
+          if [ -d src-tauri/icons/android ]; then
+            cp -R src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
+            echo "Applied Android launcher icons from src-tauri/icons/android"
+            find src-tauri/gen/android/app/src/main/res -maxdepth 2 -name 'ic_launcher*' -print | sort
+          else
+            echo "::warning::src-tauri/icons/android not found; Android project keeps the default Tauri icon."
+          fi
       - name: Configure release signing
         if: env.IS_RELEASE == 'true'
         env:

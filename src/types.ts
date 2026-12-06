@@ -115,6 +115,8 @@ export interface Countdown {
   subtitleEn?: string;
   /** Last known position of this countdown's desktop widget (logical px). */
   widgetPos?: Point;
+  /** Manual position inside its pinned / unpinned group; lower comes first. */
+  order?: number;
   createdAt: number;
 }
 

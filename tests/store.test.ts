@@ -2,6 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { useAppStore } from "../src/store/useAppStore.ts";
 import { defaultSettings, defaultTimer } from "../src/store/defaults.ts";
+import { durationFor } from "../src/lib/timer.ts";
+
+// The store applies theme / accent to the DOM when settings change; the test
+// runner has no document, so provide the minimal surface it touches.
+(globalThis as { document?: unknown }).document ??= {
+  documentElement: { classList: { toggle() {} }, dataset: {} },
+};
 
 function resetStore(settingsPatch = {}, timerPatch = {}) {
   useAppStore.setState({
@@ -45,4 +52,44 @@ test("零时长计时器不能手动开始", () => {
   resetStore({ workMin: 0 }, { mode: "work", timing: "countdown", running: false, duration: 0, remaining: 0 });
   useAppStore.getState().start();
   assert.equal(useAppStore.getState().timer.running, false);
+});
+
+test("番茄钟页改时长不写回预设", () => {
+  resetStore();
+  useAppStore.getState().updateSettings({ workMin: 30 }, { rememberPreset: false });
+  const { settings } = useAppStore.getState();
+  assert.equal(settings.workMin, 30);
+  assert.equal(settings.presetValues.classic.workMin, 25);
+});
+
+test("设置页改时长仍写回预设", () => {
+  resetStore();
+  useAppStore.getState().updateSettings({ workMin: 30 });
+  const { settings } = useAppStore.getState();
+  assert.equal(settings.workMin, 30);
+  assert.equal(settings.presetValues.classic.workMin, 30);
+});
+
+test("重置同时清空回合进度", () => {
+  resetStore({}, { mode: "work", timing: "countdown", running: true, round: 2 });
+  useAppStore.getState().resetTimer();
+  const { timer, settings } = useAppStore.getState();
+  assert.equal(timer.round, 0);
+  assert.equal(timer.running, false);
+  assert.equal(timer.remaining, durationFor(timer.mode, settings));
+  assert.equal(timer.remaining, 1500);
+});
+
+test("setCountdownOrder 按传入顺序写入 order", () => {
+  resetStore();
+  useAppStore.setState({
+    countdowns: [
+      { id: "a", title: "A", date: "2030-01-01", color: "#000000", pinned: false, repeat: "none", style: "classic", createdAt: 1 },
+      { id: "b", title: "B", date: "2030-01-02", color: "#000000", pinned: false, repeat: "none", style: "classic", createdAt: 2 },
+    ],
+  });
+  useAppStore.getState().setCountdownOrder(["b", "a"]);
+  const { countdowns } = useAppStore.getState();
+  assert.equal(countdowns.find((c) => c.id === "b")?.order, 0);
+  assert.equal(countdowns.find((c) => c.id === "a")?.order, 1);
 });

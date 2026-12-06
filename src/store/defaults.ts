@@ -397,6 +397,7 @@ export function sanitizeState(input: unknown): AppState {
         calendar,
         leapMonth,
         widgetPos: asPoint(entry.widgetPos) ?? undefined,
+        order: Number.isFinite(entry.order) ? entry.order : undefined,
         createdAt: asNumber(entry.createdAt, 0),
       };
     }),

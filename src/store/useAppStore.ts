@@ -82,8 +82,10 @@ interface Actions {
   updateCountdown: (id: string, patch: Partial<Omit<Countdown, "id">>) => void;
   removeCountdown: (id: string) => void;
   togglePinned: (id: string) => void;
+  /** Writes `order = index` for the listed countdowns; others are untouched. */
+  setCountdownOrder: (ids: string[]) => void;
 
-  updateSettings: (patch: Partial<Settings>) => void;
+  updateSettings: (patch: Partial<Settings>, options?: { rememberPreset?: boolean }) => void;
   /** Applies a preset chip using the numbers it currently remembers. */
   applyPreset: (id: PresetId) => void;
   setTheme: (theme: ThemeMode) => void;
@@ -321,14 +323,24 @@ export const useAppStore = create<Store>((set, get) => ({
       countdowns: s.countdowns.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)),
     })),
 
-  updateSettings: (patch) => {
+  setCountdownOrder: (ids) =>
+    set((s) => {
+      const position = new Map(ids.map((id, index) => [id, index]));
+      return {
+        countdowns: s.countdowns.map((c) =>
+          position.has(c.id) ? { ...c, order: position.get(c.id) } : c,
+        ),
+      };
+    }),
+
+  updateSettings: (patch, options) => {
     const { settings, timer } = get();
     const next: Settings = { ...settings, ...patch };
     // While a preset is active, tweaking any length rewrites that preset too,
     // so switching to another chip and back keeps the numbers the user chose.
     const durationEdited =
       patch.workMin !== undefined || patch.shortMin !== undefined || patch.longMin !== undefined;
-    if (durationEdited) {
+    if (durationEdited && options?.rememberPreset !== false) {
       next.presetValues = rememberPresetEdit(next.presetValues, activePresetId(settings), {
         workMin: next.workMin,
         shortMin: next.shortMin,
@@ -444,6 +456,7 @@ export const useAppStore = create<Store>((set, get) => ({
         startedAt: null,
         remaining,
         duration: remaining,
+        round: 0,
       },
     });
   },

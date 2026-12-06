@@ -111,6 +111,7 @@ export default function PomodoroView() {
     const key = minutesKeyFor(timer.mode);
     updateSettings(
       key === "shortMin" ? { shortMin: value } : key === "longMin" ? { longMin: value } : { workMin: value },
+      { rememberPreset: false },
     );
   };
 

@@ -87,7 +87,10 @@ jobs:
           fi
           apk="${apks[0]}"
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
-          mapfile -t digests < <("$apksigner" verify --print-certs "$apk" | awk -F': ' '/certificate SHA-256 digest:/ { print tolower($2) }')
+          "$apksigner" verify "$apk"
+          echo "apksigner --print-certs output:"
+          "$apksigner" verify --print-certs "$apk" || true
+          mapfile -t digests < <(node scripts/apk-cert-sha256.mjs "$apk")
           if [ "${#digests[@]}" -ne 1 ] || [ "${digests[0]}" != "$EXPECTED_CERT_SHA256" ]; then
             echo "Expected certificate SHA-256: $EXPECTED_CERT_SHA256"
             echo "Actual certificate SHA-256: ${digests[*]:-<none>}"

@@ -13,6 +13,10 @@ description: "Waits for FocusDay release builds to finish, then downloads .exe, 
 - 用户说「构建好了吗」「把安装包下载下来」「取回最新安装包」
 - 需要为某个已有 Release 补发/下载资产
 
+## 回复时机（必须遵守）
+
+推送标签后不要立即回复用户，也不要发送“构建中”之类的中间消息。必须在同一回合内持续等待（`gh run watch`，或用 `sleep` + 状态轮询），直到 `Release` 与 `Android` 都结束；即使失败也要等到结束。只有安装包已下载到 `releases/<tag>/` 并完成校验后，才发送最终回复，一次给出构建结论、本地路径与大小。
+
 ## 前置检查
 
 1. 确认当前目录是 `/workspace`，`git status` 无未提交改动。

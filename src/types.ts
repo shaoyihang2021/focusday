@@ -9,7 +9,7 @@ export type TimerTiming = "countdown" | "stopwatch";
 export type WidgetSize = "small" | "medium" | "large";
 
 /** Accent colour scheme applied across the whole UI. */
-export type Accent = "tomato" | "ocean" | "violet" | "forest" | "amber";
+export type Accent = "tomato" | "ocean" | "violet" | "forest" | "amber" | "orange";
 
 /** Appearance variants for the detached desktop widget. */
 export type WidgetSkin = "glass" | "solid" | "outline" | "ghost";

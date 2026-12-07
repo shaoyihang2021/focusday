@@ -94,7 +94,12 @@ function TagChip({
   );
 }
 
-export default function TodoView() {
+interface TodoViewProps {
+  createOpen: boolean;
+  onCreateOpenChange: (open: boolean) => void;
+}
+
+export default function TodoView({ createOpen, onCreateOpenChange }: TodoViewProps) {
   const todos = useAppStore((s) => s.todos);
   const tags = useAppStore((s) => s.tags);
   const timer = useAppStore((s) => s.timer);
@@ -126,7 +131,6 @@ export default function TodoView() {
   const [tagToDelete, setTagToDelete] = useState<Tag | null>(null);
   const [todoToDelete, setTodoToDelete] = useState<Todo | null>(null);
   const [clearDoneOpen, setClearDoneOpen] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
   const mobile = useMediaQuery("(max-width: 767px)");
 
   const toggleExpanded = (id: string) =>
@@ -172,7 +176,7 @@ export default function TodoView() {
     setDraftTags([]);
     setRepeat("none");
     setFilter((f) => (f === "done" ? "open" : f));
-    setCreateOpen(false);
+    onCreateOpenChange(false);
   };
 
   const submitTag = () => {
@@ -277,20 +281,7 @@ export default function TodoView() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      {mobile ? (
-        <div className="flex items-center justify-end">
-          <button
-            type="button"
-            aria-label="新建任务"
-            onClick={() => setCreateOpen(true)}
-            className="fd-primary grid h-11 w-11 place-items-center rounded-full shadow-lg transition-transform active:scale-95"
-          >
-            <Plus size={22} />
-          </button>
-        </div>
-      ) : (
-        newForm
-      )}
+      {mobile ? null : newForm}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Segmented options={FILTERS} value={filter} onChange={setFilter} />
@@ -375,7 +366,7 @@ export default function TodoView() {
                       "grid h-5 w-5 shrink-0 place-items-center rounded-md transition-colors",
                       totalSteps > 0
                         ? "text-muted hover:text-brand"
-                        : "text-muted opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 hover:text-brand",
+                        : "text-muted hover:text-brand",
                     )}
                   >
                     {totalSteps > 0 ? (
@@ -643,12 +634,12 @@ export default function TodoView() {
         onCancel={() => setClearDoneOpen(false)}
       />
 
-      {mobile && createOpen
+      {createOpen
         ? createPortal(
             <div
               className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4"
               onMouseDown={(event) => {
-                if (event.target === event.currentTarget) setCreateOpen(false);
+                if (event.target === event.currentTarget) onCreateOpenChange(false);
               }}
             >
               <div
@@ -663,7 +654,7 @@ export default function TodoView() {
                   <button
                     type="button"
                     aria-label="关闭"
-                    onClick={() => setCreateOpen(false)}
+                    onClick={() => onCreateOpenChange(false)}
                     className="grid h-8 w-8 place-items-center rounded-full text-muted transition-colors hover:bg-solid hover:text-ink"
                   >
                     <X size={16} />

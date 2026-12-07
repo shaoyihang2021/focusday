@@ -126,6 +126,17 @@
   --fd-brand-soft: rgba(255, 69, 58, 0.18);
 }
 
+:root[data-accent="orange"] {
+  --fd-brand: #ff7a00;
+  --fd-brand-deep: #cc5500;
+  --fd-brand-soft: rgba(255, 122, 0, 0.14);
+}
+.dark[data-accent="orange"] {
+  --fd-brand: #ff8a1f;
+  --fd-brand-deep: #ffb347;
+  --fd-brand-soft: rgba(255, 138, 31, 0.18);
+}
+
 html,
 body,
 #root {
@@ -253,6 +264,27 @@ textarea {
 
 .fd-fade {
   animation: fd-fade 0.18s ease-out both;
+}
+
+@keyframes fd-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fd-view-in {
+  animation: fd-view-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-view-in {
+    animation: none;
+  }
 }
 
 @keyframes fd-pulse {

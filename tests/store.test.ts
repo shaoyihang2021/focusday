@@ -93,3 +93,15 @@ test("setCountdownOrder 按传入顺序写入 order", () => {
   assert.equal(countdowns.find((c) => c.id === "b")?.order, 0);
   assert.equal(countdowns.find((c) => c.id === "a")?.order, 1);
 });
+
+test("resetPresets 恢复工厂预设并同步当前时长", () => {
+  resetStore();
+  useAppStore.getState().updateSettings({ workMin: 40 }); // 写回 classic 预设
+  assert.equal(useAppStore.getState().settings.presetValues.classic.workMin, 40);
+  useAppStore.getState().resetPresets();
+  const { settings } = useAppStore.getState();
+  assert.equal(settings.presetValues.classic.workMin, 25);
+  assert.equal(settings.presetValues.deep.workMin, 50);
+  assert.equal(settings.presetValues.sprint.workMin, 15);
+  assert.equal(settings.workMin, 25); // classic 为当前预设，时长同步
+});

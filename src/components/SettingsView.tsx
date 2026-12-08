@@ -20,8 +20,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "../store/useAppStore";
 import { widgetScale } from "../store/defaults";
 import { TIMER_PRESETS, activePresetId, presetHint } from "../lib/timerPresets";
+import { cn } from "../lib/cn";
 import { Card, ConfirmDialog, Segmented, Stepper, Toggle } from "./ui";
 import { ColorSwatch } from "./ColorSwatch";
+import { ThemeToggle } from "./ThemeToggle";
 import ManualSection from "./ManualSection";
 import {
   applyWidgetWindowSettings,
@@ -33,7 +35,7 @@ import { pickWidgetBackground } from "../lib/widgetBackground";
 import { openReleasePage } from "../lib/links";
 import { isDesktopRuntime, isMobileOS, isTauri } from "../lib/env";
 import { formatDate, todayISO } from "../lib/date";
-import type { Accent, NoiseType, ThemeMode, WidgetSize, WidgetSkin } from "../types";
+import type { Accent, NoiseType, WidgetSize, WidgetSkin } from "../types";
 
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
@@ -49,23 +51,16 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    // Phones stack the label above the control; a side-by-side row would
-    // squeeze Chinese labels into a one-character-wide column.
-    <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    // Label on the left, control on the right — on both desktop and phones.
+    <div className="flex items-center justify-between gap-4 py-3">
       <div className="min-w-0">
         <p className="text-sm font-medium text-ink">{label}</p>
         {hint ? <p className="mt-0.5 text-xs text-muted">{hint}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">{children}</div>
+      <div className="flex flex-wrap items-center justify-end gap-2">{children}</div>
     </div>
   );
 }
-
-const THEMES: { value: ThemeMode; label: string }[] = [
-  { value: "light", label: "浅色" },
-  { value: "dark", label: "深色" },
-  { value: "system", label: "跟随系统" },
-];
 
 const SIZES: { value: WidgetSize; label: string }[] = [
   { value: "small", label: "小" },
@@ -75,10 +70,10 @@ const SIZES: { value: WidgetSize; label: string }[] = [
 
 const ACCENT_SWATCH: { value: Accent; label: string; color: string }[] = [
   { value: "tomato", label: "番茄红", color: "#ff3b30" },
+  { value: "orange", label: "橘色", color: "#ff7a00" },
   { value: "ocean", label: "海洋蓝", color: "#007aff" },
   { value: "violet", label: "紫罗兰", color: "#5856d6" },
   { value: "forest", label: "森林绿", color: "#34c759" },
-  { value: "amber", label: "琥珀黄", color: "#ff9500" },
 ];
 
 const SKINS: { value: WidgetSkin; label: string }[] = [
@@ -112,6 +107,7 @@ export default function SettingsView() {
   const setTheme = useAppStore((s) => s.setTheme);
   const hydrate = useAppStore((s) => s.hydrate);
   const resetAll = useAppStore((s) => s.resetAll);
+  const resetPresets = useAppStore((s) => s.resetPresets);
   const widgetVisible = useAppStore((s) => s.widgetVisible);
   const setWidgetVisible = useAppStore((s) => s.setWidgetVisible);
   const tauri = isTauri();
@@ -194,9 +190,29 @@ export default function SettingsView() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+      <Section icon={<Palette size={16} />} title="外观">
+        <Row label="主题" hint="浅色 / 深色 / 跟随系统">
+          <ThemeToggle value={settings.theme} onChange={setTheme} labels />
+        </Row>
+        <Row label="主题配色" hint="统一改变按钮、进度环与选中态的强调色">
+          <div className="flex items-center gap-1.5">
+            {ACCENT_SWATCH.map((accent) => (
+              <ColorSwatch
+                key={accent.value}
+                color={accent.color}
+                selected={settings.accent === accent.value}
+                label={accent.label}
+                size="md"
+                onClick={() => updateSettings({ accent: accent.value })}
+              />
+            ))}
+          </div>
+        </Row>
+      </Section>
+
       <Section icon={<LayoutGrid size={16} />} title="时长预设">
         <Row label="快速预设" hint="套用预设记住的时长；改数字会存回当前选中的预设">
-          <div className="flex flex-wrap justify-end gap-1.5">
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
             {TIMER_PRESETS.map((preset) => {
               const active = activePresetId(settings) === preset.id;
               const values = settings.presetValues[preset.id];
@@ -216,6 +232,15 @@ export default function SettingsView() {
                 </button>
               );
             })}
+            <button
+              type="button"
+              onClick={() => resetPresets()}
+              title="恢复三个预设为默认时长"
+              aria-label="重置快速预设"
+              className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-[11px] font-medium text-muted transition-colors hover:text-ink"
+            >
+              <RotateCcw size={11} /> 重置
+            </button>
           </div>
         </Row>
         <Row label="专注" hint="专注阶段的默认时长">
@@ -329,16 +354,31 @@ export default function SettingsView() {
       </Section>
 
       <Section icon={<Waves size={16} />} title="白噪音">
-        <Row
-          label="声音类型"
-          hint={
-            settings.noise === "rain" || settings.noise === "cafe"
+        <div className="py-3">
+          <p className="text-sm font-medium text-ink">声音类型</p>
+          <p className="mt-0.5 text-xs text-muted">
+            {settings.noise === "rain" || settings.noise === "cafe"
               ? "计时开始时自动播放；雨声与咖啡厅为实时合成的近似音效，非实录"
-              : "计时开始时自动播放，暂停或结束时自动停止"
-          }
-        >
-          <Segmented options={NOISES} value={settings.noise} onChange={(v) => updateSettings({ noise: v })} />
-        </Row>
+              : "计时开始时自动播放，暂停或结束时自动停止"}
+          </p>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            {NOISES.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => updateSettings({ noise: opt.value })}
+                className={cn(
+                  "rounded-full px-2 py-1.5 text-xs font-medium transition-colors",
+                  settings.noise === opt.value
+                    ? "bg-card text-ink shadow-sm ring-1 ring-line"
+                    : "text-muted hover:text-ink",
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <Row label="音量" hint={`当前 ${Math.round(settings.noiseVolume * 100)}%`}>
           <input
             type="range"
@@ -422,26 +462,6 @@ export default function SettingsView() {
         />
       </Section>
       ) : null}
-
-      <Section icon={<Palette size={16} />} title="外观">
-        <Row label="主题" hint="浅色 / 深色 / 跟随系统">
-          <Segmented options={THEMES} value={settings.theme} onChange={setTheme} />
-        </Row>
-        <Row label="主题配色" hint="统一改变按钮、进度环与选中态的强调色">
-          <div className="flex items-center gap-1.5">
-            {ACCENT_SWATCH.map((accent) => (
-              <ColorSwatch
-                key={accent.value}
-                color={accent.color}
-                selected={settings.accent === accent.value}
-                label={accent.label}
-                size="md"
-                onClick={() => updateSettings({ accent: accent.value })}
-              />
-            ))}
-          </div>
-        </Row>
-      </Section>
 
       {desktop ? (
         <Section icon={<Eye size={16} />} title="桌面小组件">

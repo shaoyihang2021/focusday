@@ -104,17 +104,6 @@
   --fd-brand-soft: rgba(48, 209, 88, 0.18);
 }
 
-:root[data-accent="amber"] {
-  --fd-brand: #ff9500;
-  --fd-brand-deep: #c26a00;
-  --fd-brand-soft: rgba(255, 149, 0, 0.14);
-}
-.dark[data-accent="amber"] {
-  --fd-brand: #ff9f0a;
-  --fd-brand-deep: #ffc45c;
-  --fd-brand-soft: rgba(255, 159, 10, 0.18);
-}
-
 :root[data-accent="tomato"] {
   --fd-brand: #ff3b30;
   --fd-brand-deep: #d70015;
@@ -124,6 +113,17 @@
   --fd-brand: #ff453a;
   --fd-brand-deep: #ff8a84;
   --fd-brand-soft: rgba(255, 69, 58, 0.18);
+}
+
+:root[data-accent="orange"] {
+  --fd-brand: #ff7a00;
+  --fd-brand-deep: #cc5500;
+  --fd-brand-soft: rgba(255, 122, 0, 0.14);
+}
+.dark[data-accent="orange"] {
+  --fd-brand: #ff8a1f;
+  --fd-brand-deep: #ffb347;
+  --fd-brand-soft: rgba(255, 138, 31, 0.18);
 }
 
 html,
@@ -253,6 +253,27 @@ textarea {
 
 .fd-fade {
   animation: fd-fade 0.18s ease-out both;
+}
+
+@keyframes fd-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fd-view-in {
+  animation: fd-view-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fd-view-in {
+    animation: none;
+  }
 }
 
 @keyframes fd-pulse {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { PanelTop, PanelTopClose } from "lucide-react";
+import { PanelTop, PanelTopClose, Plus } from "lucide-react";
 import { Sidebar, MobileNav } from "./components/Sidebar";
 import { ThemeToggle } from "./components/ThemeToggle";
 import PomodoroView from "./components/PomodoroView";
@@ -51,6 +51,13 @@ export default function App() {
   const desktop = isDesktopRuntime();
   const mobile = isMobileOS();
 
+  // View-scoped actions live in the top bar, so their open / sorting state is
+  // lifted here and passed down to the matching view.
+  const countdownCount = useAppStore((s) => s.countdowns.length);
+  const [countdownSorting, setCountdownSorting] = useState(false);
+  const [todoCreateOpen, setTodoCreateOpen] = useState(false);
+  const [countdownCreateOpen, setCountdownCreateOpen] = useState(false);
+
   // One desktop window per pinned countdown; Rust opens/closes the difference.
   const pinnedIds = useAppStore((s) =>
     s.countdowns
@@ -70,9 +77,14 @@ export default function App() {
   }, [desktop, syncWidgetVisible]);
 
   // Switching views should start at the top rather than keep the previous
-  // scroll offset, which could hide headings and toolbars.
+  // scroll offset, which could hide headings and toolbars. Transient bar
+  // actions (sorting, the create sheet) also close so they don't leak across
+  // views or linger after navigating away.
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0 });
+    setCountdownSorting(false);
+    setTodoCreateOpen(false);
+    setCountdownCreateOpen(false);
   }, [view]);
 
   const toggleWidget = () => setWidgetVisible(!widgetOn);
@@ -114,16 +126,56 @@ export default function App() {
                   <span className="hidden sm:inline">桌面小组件</span>
                 </button>
               ) : null}
-              <ThemeToggle value={theme} onChange={setTheme} />
+
+              {desktop && view === "countdowns" && countdownCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setCountdownSorting((value) => !value)}
+                  className={cn(
+                    "flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
+                    countdownSorting
+                      ? "border-transparent bg-brand text-white"
+                      : "border-line bg-card text-muted hover:text-ink",
+                  )}
+                >
+                  {countdownSorting ? "完成" : "排序"}
+                </button>
+              ) : null}
+
+              {mobile && (view === "todos" || view === "countdowns") ? (
+                <button
+                  type="button"
+                  aria-label={view === "todos" ? "新建任务" : "新建倒数日"}
+                  onClick={() =>
+                    view === "todos" ? setTodoCreateOpen(true) : setCountdownCreateOpen(true)
+                  }
+                  className="fd-primary grid h-9 w-9 place-items-center rounded-full shadow-md transition-transform active:scale-95"
+                >
+                  <Plus size={18} />
+                </button>
+              ) : null}
+
+              {desktop ? <ThemeToggle value={theme} onChange={setTheme} /> : null}
             </div>
           </header>
 
           <div ref={contentRef} className="flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-6">
-            {view === "pomodoro" && <PomodoroView />}
-            {view === "todos" && <TodoView />}
-            {view === "countdowns" && <CountdownView />}
-            {view === "stats" && <StatsView />}
-            {view === "settings" && <SettingsView />}
+            <div key={view} className={cn(mobile && "fd-view-in")}>
+              {view === "pomodoro" && <PomodoroView />}
+              {view === "todos" && (
+                <TodoView createOpen={todoCreateOpen} onCreateOpenChange={setTodoCreateOpen} />
+              )}
+              {view === "countdowns" && (
+                <CountdownView
+                  sorting={countdownSorting}
+                  onSortingChange={setCountdownSorting}
+                  createOpen={countdownCreateOpen}
+                  onCreateOpenChange={setCountdownCreateOpen}
+                />
+              )}
+              {view === "stats" && <StatsView />}
+              {view === "settings" && <SettingsView />}
+            </div>
           </div>
         </main>
       </div>

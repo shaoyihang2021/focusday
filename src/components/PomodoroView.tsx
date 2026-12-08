@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BellOff, Check, ListTodo, Pause, Play, RotateCcw, SkipForward, Target } from "lucide-react";
+import { BellOff, Check, ChevronDown, ListTodo, Pause, Play, RotateCcw, SkipForward, Target } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
 import { useNow } from "../hooks/useNow";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -84,6 +84,7 @@ export default function PomodoroView() {
   const range = MINUTES_RANGE[timer.mode];
 
   const [pendingMode, setPendingMode] = useState<TimerMode | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   // Switching modes rebuilds the clock from scratch, so a round that is running
   // or has already used time must be confirmed first. The switch itself waits
@@ -302,18 +303,72 @@ export default function PomodoroView() {
             </p>
           ) : (
             <>
-              <select
-                value={timer.activeTodoId ?? ""}
-                onChange={(e) => setActiveTodo(e.target.value || null)}
-                className="w-full rounded-xl border border-line bg-solid px-3 py-2.5 text-sm text-ink outline-none focus:border-brand"
-              >
-                <option value="">不关联任务</option>
-                {openTodos.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}
-                  </option>
-                ))}
-              </select>
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen((v) => !v)}
+                  aria-haspopup="listbox"
+                  aria-expanded={pickerOpen}
+                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-solid py-2.5 pl-3.5 pr-4 text-sm text-ink outline-none transition-colors hover:border-brand/60 focus:border-brand"
+                >
+                  <span className={cn("truncate", activeTodo ? "text-ink" : "text-muted")}>
+                    {activeTodo ? activeTodo.title : "不关联任务"}
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    className={cn(
+                      "shrink-0 text-muted transition-transform duration-200",
+                      pickerOpen && "rotate-180",
+                    )}
+                  />
+                </button>
+                {pickerOpen ? (
+                  <div className="mt-2 overflow-hidden rounded-xl border border-line bg-card shadow-lg">
+                    <ul role="listbox" className="max-h-56 overflow-y-auto py-1">
+                      <li>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={!timer.activeTodoId}
+                          onClick={() => {
+                            setActiveTodo(null);
+                            setPickerOpen(false);
+                          }}
+                          className={cn(
+                            "flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-sm transition-colors hover:bg-solid",
+                            !timer.activeTodoId ? "text-brand" : "text-ink",
+                          )}
+                        >
+                          <span className="truncate">不关联任务</span>
+                          {!timer.activeTodoId ? <Check size={14} className="shrink-0" /> : null}
+                        </button>
+                      </li>
+                      {openTodos.map((t) => (
+                        <li key={t.id}>
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={t.id === timer.activeTodoId}
+                            onClick={() => {
+                              setActiveTodo(t.id);
+                              setPickerOpen(false);
+                            }}
+                            className={cn(
+                              "flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-sm transition-colors hover:bg-solid",
+                              t.id === timer.activeTodoId ? "text-brand" : "text-ink",
+                            )}
+                          >
+                            <span className="truncate">{t.title}</span>
+                            {t.id === timer.activeTodoId ? (
+                              <Check size={14} className="shrink-0" />
+                            ) : null}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
               {activeTodo ? (
                 <div className="mt-3 rounded-xl bg-brand-soft px-3 py-2.5">
                   <p className="truncate text-sm font-medium text-ink">{activeTodo.title}</p>

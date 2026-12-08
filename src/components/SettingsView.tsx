@@ -361,22 +361,24 @@ export default function SettingsView() {
               ? "计时开始时自动播放；雨声与咖啡厅为实时合成的近似音效，非实录"
               : "计时开始时自动播放，暂停或结束时自动停止"}
           </p>
-          <div className="mt-2 grid grid-cols-3 gap-1.5">
-            {NOISES.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => updateSettings({ noise: opt.value })}
-                className={cn(
-                  "rounded-full px-2 py-1.5 text-xs font-medium transition-colors",
-                  settings.noise === opt.value
-                    ? "bg-card text-ink shadow-sm ring-1 ring-line"
-                    : "text-muted hover:text-ink",
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
+          <div className="mt-2 rounded-2xl border border-line bg-solid p-1">
+            <div className="grid grid-cols-3 gap-1">
+              {NOISES.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => updateSettings({ noise: opt.value })}
+                  className={cn(
+                    "rounded-full px-2 py-1.5 text-xs font-medium transition-colors",
+                    settings.noise === opt.value
+                      ? "bg-card text-brand shadow-sm"
+                      : "text-muted hover:text-ink",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         <Row label="音量" hint={`当前 ${Math.round(settings.noiseVolume * 100)}%`}>

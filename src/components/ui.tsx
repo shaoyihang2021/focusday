@@ -285,7 +285,9 @@ export function Stepper({ value, min, max, step = 1, suffix, onChange }: Stepper
           }}
           className="w-14 rounded-lg border border-transparent bg-transparent px-1 py-1 text-center text-sm font-semibold tabular-nums text-ink outline-none transition-colors hover:border-line focus:border-brand focus:bg-solid"
         />
-        {suffix ? <span className="text-xs font-normal text-muted">{suffix}</span> : null}
+        {suffix ? (
+          <span className="w-8 shrink-0 whitespace-nowrap text-left text-xs font-normal text-muted">{suffix}</span>
+        ) : null}
       </span>
       <button
         type="button"

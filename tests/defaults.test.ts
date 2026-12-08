@@ -44,8 +44,8 @@ test("倒数日小组件不透明度默认不透明，并限制在 0–1", () =>
   );
 });
 
-test("默认主题色为橘色", () => {
-  assert.equal(sanitizeState({}).settings.accent, "orange");
+test("默认主题色为红色", () => {
+  assert.equal(sanitizeState({}).settings.accent, "tomato");
 });
 
 test("已保存的橘色主题色被保留", () => {

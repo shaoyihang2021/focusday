@@ -354,36 +354,31 @@ export default function SettingsView() {
       </Section>
 
       <Section icon={<Waves size={16} />} title="白噪音">
-        <Row
-          label="声音类型"
-          hint={
-            settings.noise === "rain" || settings.noise === "cafe"
+        <div className="py-3">
+          <p className="text-sm font-medium text-ink">声音类型</p>
+          <p className="mt-0.5 text-xs text-muted">
+            {settings.noise === "rain" || settings.noise === "cafe"
               ? "计时开始时自动播放；雨声与咖啡厅为实时合成的近似音效，非实录"
-              : "计时开始时自动播放，暂停或结束时自动停止"
-          }
-        >
-          {mobile ? (
-            <div className="grid grid-cols-3 gap-1.5">
-              {NOISES.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => updateSettings({ noise: opt.value })}
-                  className={cn(
-                    "rounded-full px-2 py-1.5 text-xs font-medium transition-colors",
-                    settings.noise === opt.value
-                      ? "bg-card text-ink shadow-sm ring-1 ring-line"
-                      : "text-muted hover:text-ink",
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <Segmented options={NOISES} value={settings.noise} onChange={(v) => updateSettings({ noise: v })} />
-          )}
-        </Row>
+              : "计时开始时自动播放，暂停或结束时自动停止"}
+          </p>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            {NOISES.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => updateSettings({ noise: opt.value })}
+                className={cn(
+                  "rounded-full px-2 py-1.5 text-xs font-medium transition-colors",
+                  settings.noise === opt.value
+                    ? "bg-card text-ink shadow-sm ring-1 ring-line"
+                    : "text-muted hover:text-ink",
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <Row label="音量" hint={`当前 ${Math.round(settings.noiseVolume * 100)}%`}>
           <input
             type="range"

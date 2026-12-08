@@ -59,7 +59,7 @@ export const defaultSettings: Settings = {
   autoLaunch: false,
   closeToTray: true,
   theme: "system",
-  accent: "orange",
+  accent: "tomato",
 };
 
 export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange"];

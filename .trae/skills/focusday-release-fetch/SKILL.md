@@ -78,6 +78,7 @@ node scripts/fetch-installers.mjs vX.Y.Z
 
 - 必须存在且大小非 0：`*.exe`、`*.msi`、`*android.apk`
 - 用 `computer:///workspace/releases/vX.Y.Z/...` 链接交付，并标注文件大小
+- **硬性要求：每次发布取回安装包后，必须在「当前同一条对话」里把三种安装包（exe / msi / apk）的链接与大小直接回给用户**；不能只回复“已发布”、不能留到后续对话或另开话题，也不能只给 GitHub Release 页而不给本地安装包链接
 - 若有缺失，明确说明缺哪一种以及对应工作流的失败步骤，不要用 debug APK 冒充正式 APK
 
 ## 失败处理
@@ -116,3 +117,4 @@ Android 失败但 Windows 成功时，Release 里只有 .exe/.msi。先修复 An
 - 不要删除、强制移动或重建已发布标签
 - 下载使用 `--clobber`，避免旧文件残留
 - 轮询优先用 `gh run watch`，不要高频循环查询
+- **提交纪律：代码改动完成后必须立即 `git commit`（并尽快 push），不要停留在“已改未提交”状态**。沙盒/环境重置会丢弃未提交改动。发版顺序固定为：提交修复 → bump 版本并提交 → 打 tag（指向版本提交）→ push tag。

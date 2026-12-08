@@ -324,7 +324,7 @@ export default function PomodoroView() {
                 </button>
                 {pickerOpen ? (
                   <div className="mt-2 overflow-hidden rounded-xl border border-line bg-card shadow-lg">
-                    <ul role="listbox" className="max-h-56 overflow-y-auto py-1">
+                    <ul role="listbox" className="max-h-56 divide-y divide-line overflow-y-auto py-1">
                       <li>
                         <button
                           type="button"

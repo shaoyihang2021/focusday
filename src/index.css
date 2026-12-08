@@ -104,17 +104,6 @@
   --fd-brand-soft: rgba(48, 209, 88, 0.18);
 }
 
-:root[data-accent="amber"] {
-  --fd-brand: #ff9500;
-  --fd-brand-deep: #c26a00;
-  --fd-brand-soft: rgba(255, 149, 0, 0.14);
-}
-.dark[data-accent="amber"] {
-  --fd-brand: #ff9f0a;
-  --fd-brand-deep: #ffc45c;
-  --fd-brand-soft: rgba(255, 159, 10, 0.18);
-}
-
 :root[data-accent="tomato"] {
   --fd-brand: #ff3b30;
   --fd-brand-deep: #d70015;

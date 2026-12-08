@@ -51,14 +51,13 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    // Phones stack the label above the control; a side-by-side row would
-    // squeeze Chinese labels into a one-character-wide column.
-    <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    // Label on the left, control on the right — on both desktop and phones.
+    <div className="flex items-center justify-between gap-4 py-3">
       <div className="min-w-0">
         <p className="text-sm font-medium text-ink">{label}</p>
         {hint ? <p className="mt-0.5 text-xs text-muted">{hint}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">{children}</div>
+      <div className="flex flex-wrap items-center justify-end gap-2">{children}</div>
     </div>
   );
 }
@@ -75,7 +74,6 @@ const ACCENT_SWATCH: { value: Accent; label: string; color: string }[] = [
   { value: "ocean", label: "海洋蓝", color: "#007aff" },
   { value: "violet", label: "紫罗兰", color: "#5856d6" },
   { value: "forest", label: "森林绿", color: "#34c759" },
-  { value: "amber", label: "琥珀黄", color: "#ff9500" },
 ];
 
 const SKINS: { value: WidgetSkin; label: string }[] = [
@@ -192,9 +190,29 @@ export default function SettingsView() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+      <Section icon={<Palette size={16} />} title="外观">
+        <Row label="主题" hint="浅色 / 深色 / 跟随系统">
+          <ThemeToggle value={settings.theme} onChange={setTheme} labels />
+        </Row>
+        <Row label="主题配色" hint="统一改变按钮、进度环与选中态的强调色">
+          <div className="flex items-center gap-1.5">
+            {ACCENT_SWATCH.map((accent) => (
+              <ColorSwatch
+                key={accent.value}
+                color={accent.color}
+                selected={settings.accent === accent.value}
+                label={accent.label}
+                size="md"
+                onClick={() => updateSettings({ accent: accent.value })}
+              />
+            ))}
+          </div>
+        </Row>
+      </Section>
+
       <Section icon={<LayoutGrid size={16} />} title="时长预设">
         <Row label="快速预设" hint="套用预设记住的时长；改数字会存回当前选中的预设">
-          <div className="flex flex-col items-end gap-1.5 sm:flex-row sm:flex-wrap sm:justify-end">
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
             {TIMER_PRESETS.map((preset) => {
               const active = activePresetId(settings) === preset.id;
               const values = settings.presetValues[preset.id];
@@ -345,7 +363,7 @@ export default function SettingsView() {
           }
         >
           {mobile ? (
-            <div className="grid w-full grid-cols-3 gap-1.5 sm:w-auto">
+            <div className="grid grid-cols-3 gap-1.5">
               {NOISES.map((opt) => (
                 <button
                   key={opt.value}
@@ -449,26 +467,6 @@ export default function SettingsView() {
         />
       </Section>
       ) : null}
-
-      <Section icon={<Palette size={16} />} title="外观">
-        <Row label="主题" hint="浅色 / 深色 / 跟随系统">
-          <ThemeToggle value={settings.theme} onChange={setTheme} labels />
-        </Row>
-        <Row label="主题配色" hint="统一改变按钮、进度环与选中态的强调色">
-          <div className="flex items-center gap-1.5">
-            {ACCENT_SWATCH.map((accent) => (
-              <ColorSwatch
-                key={accent.value}
-                color={accent.color}
-                selected={settings.accent === accent.value}
-                label={accent.label}
-                size="md"
-                onClick={() => updateSettings({ accent: accent.value })}
-              />
-            ))}
-          </div>
-        </Row>
-      </Section>
 
       {desktop ? (
         <Section icon={<Eye size={16} />} title="桌面小组件">

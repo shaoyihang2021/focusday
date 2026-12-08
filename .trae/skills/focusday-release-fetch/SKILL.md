@@ -78,6 +78,7 @@ node scripts/fetch-installers.mjs vX.Y.Z
 
 - 必须存在且大小非 0：`*.exe`、`*.msi`、`*android.apk`
 - 用 `computer:///workspace/releases/vX.Y.Z/...` 链接交付，并标注文件大小
+- **硬性要求：每次发布取回安装包后，必须在「当前同一条对话」里把三种安装包（exe / msi / apk）的链接与大小直接回给用户**；不能只回复“已发布”、不能留到后续对话或另开话题，也不能只给 GitHub Release 页而不给本地安装包链接
 - 若有缺失，明确说明缺哪一种以及对应工作流的失败步骤，不要用 debug APK 冒充正式 APK
 
 ## 失败处理

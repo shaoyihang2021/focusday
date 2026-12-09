@@ -16,6 +16,19 @@ const FEATURES = [
   { icon: CheckCircle2, title: "待办 & 统计", desc: "拆解大目标，看到专注的积累和成长" },
 ];
 
+/** 对数人生曲线：横轴 4–80 岁，纵轴是"感觉上的人生进度"。 */
+const LOG_CURVE = (() => {
+  const max = Math.log(80 / 4);
+  const points: string[] = [];
+  for (let i = 0; i <= 40; i += 1) {
+    const age = 4 + (76 * i) / 40;
+    const x = 14 + ((age - 4) / 76) * 214;
+    const y = 96 - (Math.log(age / 4) / max) * 76;
+    points.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`);
+  }
+  return points.join(" ");
+})();
+
 export function BirthdayGuide() {
   const open = useAppStore((s) => s.settings.enableBirthdayBadge && !s.settings.birthdayGuideSeen);
   const updateSettings = useAppStore((s) => s.updateSettings);
@@ -67,25 +80,27 @@ export function BirthdayGuide() {
           </button>
 
           <div className="relative flex flex-col items-center gap-3 text-center">
-            <div className="relative">
-              <div className="grid h-16 w-16 place-items-center rounded-2xl bg-white/80 text-brand shadow-lg ring-1 ring-white/60 backdrop-blur-sm dark:bg-white/10 dark:ring-white/10">
-                <FishSymbol size={36} />
+            {page === 0 ? (
+              <div className="relative">
+                <div className="grid h-16 w-16 place-items-center rounded-2xl bg-white/80 text-brand shadow-lg ring-1 ring-white/60 backdrop-blur-sm dark:bg-white/10 dark:ring-white/10">
+                  <FishSymbol size={36} />
+                </div>
+                <PartyPopper
+                  size={18}
+                  className="absolute -top-1 -right-1 text-amber-500 dark:text-amber-400"
+                />
+                <Sparkles
+                  size={14}
+                  className="absolute -bottom-1 -left-1 text-orange-500 dark:text-orange-400"
+                />
               </div>
-              <PartyPopper
-                size={18}
-                className="absolute -top-1 -right-1 text-amber-500 dark:text-amber-400"
-              />
-              <Sparkles
-                size={14}
-                className="absolute -bottom-1 -left-1 text-orange-500 dark:text-orange-400"
-              />
-            </div>
+            ) : null}
 
             {page === 0 ? (
               <>
                 <h2 className="text-xl font-bold tracking-tight text-ink">生日快乐，{GIFT_NAME}</h2>
                 <p className="text-sm leading-relaxed text-muted">
-                  {turningAdult ? "恭喜你即将翻开成年的篇章 —" : "又长大一岁啦 —"}
+                  {turningAdult ? "恭喜你即将翻开成年的篇章" : "又长大一岁啦"}
                   <br />
                   愿你像小鱼一样自在，每一岁都游向喜欢的方向 🎂
                 </p>
@@ -139,19 +154,45 @@ export function BirthdayGuide() {
             </>
           ) : (
             <>
-              <div className="rounded-xl border border-line bg-card/60 px-4 py-4">
-                <div className="relative h-1.5 rounded-full bg-line">
-                  <div className="absolute inset-y-0 left-0 w-1/2 rounded-full bg-brand" />
-                  <span className="absolute top-1/2 left-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ring-2 ring-card" />
-                </div>
-                <div className="mt-2 flex justify-between text-[10px] font-medium text-muted">
-                  <span>4 岁</span>
-                  <span className="text-brand">18 岁 · 中点</span>
-                  <span>80 岁</span>
-                </div>
+              <div className="rounded-xl border border-line bg-card/60 px-4 pt-3 pb-2">
+                <svg viewBox="0 0 240 108" className="h-28 w-full" role="img" aria-label="对数人生曲线">
+                  {/* 坐标轴 */}
+                  <line x1="14" y1="96" x2="228" y2="96" className="stroke-line" strokeWidth="1" />
+                  <line x1="14" y1="14" x2="14" y2="96" className="stroke-line" strokeWidth="1" />
+                  {/* 50% 参考线 */}
+                  <line
+                    x1="14"
+                    y1="58"
+                    x2="228"
+                    y2="58"
+                    className="stroke-line"
+                    strokeWidth="1"
+                    strokeDasharray="3 4"
+                  />
+                  {/* 对数曲线 */}
+                  <path d={LOG_CURVE} fill="none" className="stroke-brand" strokeWidth="2" strokeLinecap="round" />
+                  {/* 18 岁的中点 */}
+                  <circle cx="53" cy="58" r="3.2" className="fill-brand" />
+                  <text x="61" y="54" className="fill-brand" fontSize="8" fontWeight="600">
+                    18 岁 · 感觉上的一半
+                  </text>
+                  {/* 轴标签 */}
+                  <text x="14" y="106" fontSize="8" className="fill-muted" textAnchor="middle">
+                    4 岁
+                  </text>
+                  <text x="228" y="106" fontSize="8" className="fill-muted" textAnchor="middle">
+                    80 岁
+                  </text>
+                  <text x="12" y="10" fontSize="7.5" className="fill-muted" textAnchor="end">
+                    感觉
+                  </text>
+                </svg>
+                <p className="mt-1 text-center text-[11px] leading-relaxed text-muted">
+                  横轴是年龄，纵轴是你感觉到的生命进度 · 越往后，一年过得越快
+                </p>
               </div>
               <p className="px-1 text-center text-xs leading-relaxed text-muted">
-                所以今天不是终点 —— 你刚好走到一半，往后每一步都算数。
+                愿你带着已经走过的所有热爱，继续游向喜欢的远方。
               </p>
             </>
           )}

@@ -1,7 +1,7 @@
 import { isTauri } from "./env";
 
-/** Where new Windows / Android builds are published. */
-export const RELEASES_URL = "https://github.com/shaoyihang2021/focusday/releases";
+/** 礼物版 FocusDay Gift 的发布地址（与原版仓库分开）。 */
+export const RELEASES_URL = "https://github.com/shaoyihang2021/focusday-gift/releases";
 
 /**
  * Opens the GitHub Releases page in the system browser.

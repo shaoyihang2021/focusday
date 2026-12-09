@@ -750,7 +750,7 @@ export default function SettingsView() {
       </Section>
 
       <Section icon={<Download size={16} />} title="更新">
-        <Row label="检查更新" hint="在 GitHub Releases 查看并下载最新安装包">
+        <Row label="检查更新" hint="在 GitHub 查看礼物版（FocusDay Gift）的最新安装包">
           <button
             type="button"
             onClick={() => void openReleasePage()}

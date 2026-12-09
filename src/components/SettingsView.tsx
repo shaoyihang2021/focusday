@@ -357,8 +357,10 @@ export default function SettingsView() {
 
       <Section icon={<Waves size={16} />} title="白噪音">
         <div className="py-3">
-          <p className="text-sm font-medium text-ink">声音类型</p>
-          <p className="mt-0.5 text-xs text-muted">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+            声音类型
+          </p>
+          <p className="mt-1 text-xs text-muted">
             {settings.noise === "rain" || settings.noise === "cafe"
               ? "计时开始时自动播放；雨声与咖啡厅为实时合成的近似音效，非实录"
               : "计时开始时自动播放，暂停或结束时自动停止"}
@@ -572,10 +574,12 @@ export default function SettingsView() {
             </div>
           ) : null}
         </div>
-        <div className="py-2">
-          <p className="mb-1 text-sm font-medium text-ink">显示内容</p>
-          <p className="mb-1 text-xs text-muted">选择小组件上要显示的信息</p>
-          <div className="divide-y divide-line">
+        <div className="py-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+            显示内容
+          </p>
+          <p className="mt-1 text-xs text-muted">选择小组件上要显示的信息</p>
+          <div className="mt-1.5 divide-y divide-line">
             <Toggle
               checked={settings.widgetShow.ring}
               onChange={(v) => updateSettings({ widgetShow: { ...settings.widgetShow, ring: v } })}

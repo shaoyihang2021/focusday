@@ -147,6 +147,9 @@ interface Actions {
   resetAll: () => void;
 }
 
+// `widgetVisible` mirrors a Tauri window that lives outside this store, so it is
+// deliberately not part of AppState and not persisted with the app data. Keeping
+// it here lets the tray, the widget window and the main window share one flag.
 export type Store = AppState & { widgetVisible: boolean } & Actions;
 
 const snapshot = (s: Store): AppState => ({

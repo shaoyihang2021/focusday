@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BellOff, Check, ChevronDown, ListTodo, Pause, Play, RotateCcw, SkipForward, Target } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
 import { useNow } from "../hooks/useNow";
@@ -66,7 +66,9 @@ export default function PomodoroView() {
   const isBreak = timer.mode !== "work";
   const stopwatchFocus = timer.timing === "stopwatch" && timer.mode === "work";
   const activeTodo = todos.find((t) => t.id === timer.activeTodoId) ?? null;
-  const openTodos = todos.filter((t) => !t.done);
+  // Stable reference: the reset-focus effect below runs on every render if this
+  // array is rebuilt, which would undo ArrowUp/Down navigation immediately.
+  const openTodos = useMemo(() => todos.filter((t) => !t.done), [todos]);
   const statusText = timer.running
     ? stopwatchFocus
       ? "正计时进行中"

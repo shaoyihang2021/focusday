@@ -1,6 +1,10 @@
 import type { Accent, ThemeMode } from "../types";
 import { isTauri } from "./env";
 
+// Theme / accent live in `settings` (persisted by the store) as the source of
+// truth. The tiny localStorage mirror below is only read before the async store
+// hydration finishes, so the first paint does not flash the wrong scheme. Keep
+// both writes here — nothing else should touch these keys directly.
 const THEME_KEY = "fd-theme";
 const ACCENT_KEY = "fd-accent";
 

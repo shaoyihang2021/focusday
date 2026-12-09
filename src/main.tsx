@@ -9,7 +9,7 @@ import { ensureNotificationPermission } from "./lib/notify";
 import { watchSystemTheme } from "./lib/theme";
 import { applyWidgetWindowSettings, registerCloseBehaviour, setAutoLaunch, setGlobalShortcut } from "./lib/widget";
 import { startTraySync } from "./lib/trayTooltip";
-import { syncNoise } from "./lib/noise";
+import { disposeNoise, syncNoise } from "./lib/noise";
 import { countdownWidgetId, isDesktopRuntime, isWidgetWindow } from "./lib/env";
 import "@fontsource-variable/dm-sans";
 import "./index.css";
@@ -50,6 +50,14 @@ async function bootstrap(): Promise<void> {
     };
     syncFromStore();
     useAppStore.subscribe(syncFromStore);
+
+    // Dispose the audio graph cleanly when the window is torn down so the
+    // AudioContext (and its underlying hardware) is not leaked.
+    const disposeOnUnload = () => {
+      void disposeNoise();
+    };
+    window.addEventListener("beforeunload", disposeOnUnload);
+    window.addEventListener("pagehide", disposeOnUnload);
   }
 
   const container = document.getElementById("root");

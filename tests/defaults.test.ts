@@ -44,8 +44,8 @@ test("倒数日小组件不透明度默认不透明，并限制在 0–1", () =>
   );
 });
 
-test("礼物版默认主题色为生日粉", () => {
-  assert.equal(sanitizeState({}).settings.accent, "birthday");
+test("礼物版默认主题色为刘橘", () => {
+  assert.equal(sanitizeState({}).settings.accent, "orange");
 });
 
 test("已保存的生日粉主题色被保留", () => {

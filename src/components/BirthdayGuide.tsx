@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Cake, PartyPopper, Sparkles, Target, Calendar, CheckCircle2, X } from "lucide-react";
+import { PartyPopper, Sparkles, Target, Calendar, CheckCircle2, X } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
 import { cn } from "../lib/cn";
+import { FishSymbol } from "./FishSymbol";
 
 const FEATURES = [
   { icon: Target, title: "专注番茄钟", desc: "25 分钟高质量专注，让每一刻都有分量" },
-  { icon: Calendar, title: "倒数日管理", desc: "记下生日、纪念日和每一个值得期待的日子" },
+  { icon: Calendar, title: "倒数日管理", desc: "已为你记下每年 4 月 21 日的生日，记得回来看倒数" },
   { icon: CheckCircle2, title: "待办 & 统计", desc: "拆解大目标，看到专注的积累和成长" },
 ];
 
@@ -40,9 +41,9 @@ export function BirthdayGuide() {
       }}
     >
       <div className="fd-pop relative w-full max-w-md overflow-hidden rounded-3xl border border-line bg-card shadow-2xl">
-        <div className="relative overflow-hidden bg-gradient-to-br from-pink-100 via-rose-50 to-amber-100 px-6 pt-8 pb-6 dark:from-pink-900/30 dark:via-rose-900/20 dark:to-amber-900/30">
-          <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-gradient-to-br from-pink-400/30 to-amber-300/20 blur-2xl" />
-          <div className="pointer-events-none absolute -bottom-8 -left-8 h-32 w-32 rounded-full bg-gradient-to-tr from-violet-400/25 to-pink-300/20 blur-2xl" />
+        <div className="relative overflow-hidden bg-gradient-to-br from-amber-100 via-orange-50 to-rose-50 px-6 pt-8 pb-6 dark:from-orange-900/30 dark:via-amber-900/20 dark:to-rose-900/20">
+          <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-gradient-to-br from-orange-400/30 to-amber-300/20 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-8 -left-8 h-32 w-32 rounded-full bg-gradient-to-tr from-rose-400/25 to-orange-300/20 blur-2xl" />
 
           <button
             ref={closeBtnRef}
@@ -57,7 +58,7 @@ export function BirthdayGuide() {
           <div className="relative flex flex-col items-center gap-3 text-center">
             <div className="relative">
               <div className="grid h-16 w-16 place-items-center rounded-2xl bg-white/80 text-brand shadow-lg ring-1 ring-white/60 backdrop-blur-sm dark:bg-white/10 dark:ring-white/10">
-                <Cake size={30} />
+                <FishSymbol size={32} />
               </div>
               <PartyPopper
                 size={18}
@@ -65,16 +66,16 @@ export function BirthdayGuide() {
               />
               <Sparkles
                 size={14}
-                className="absolute -bottom-1 -left-1 text-pink-500 dark:text-pink-400"
+                className="absolute -bottom-1 -left-1 text-orange-500 dark:text-orange-400"
               />
             </div>
             <h2 className="text-xl font-bold tracking-tight text-ink">
-              欢迎来到 FocusDay
+              生日快乐，子瑜
             </h2>
             <p className="text-sm leading-relaxed text-muted">
-              让专注变得像庆祝一样轻松 —
+              恭喜你即将翻开成年的篇章 —
               <br />
-              每完成一个番茄，都是送给自己的小礼物 🎂
+              愿你像小鱼一样自在，每一岁都游向喜欢的方向 🎂
             </p>
           </div>
         </div>
@@ -94,6 +95,11 @@ export function BirthdayGuide() {
               </div>
             </div>
           ))}
+
+          <div className="rounded-xl border border-brand/30 bg-brand-soft/60 px-3.5 py-3 text-center">
+            <p className="text-sm font-semibold text-ink">十八岁，是新的开始，也是礼物本身。</p>
+            <p className="mt-0.5 text-xs text-muted">愿成年的你，依然保有热爱与好奇。</p>
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t border-line px-6 py-4">
@@ -105,8 +111,8 @@ export function BirthdayGuide() {
               "fd-primary shadow-sm hover:brightness-105 active:scale-[0.98]",
             )}
           >
-            开始专注
-            <Cake size={14} />
+            收下祝福
+            <FishSymbol size={14} />
           </button>
         </div>
       </div>

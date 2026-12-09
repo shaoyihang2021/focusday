@@ -8,6 +8,8 @@ import CountdownView from "./components/CountdownView";
 import StatsView from "./components/StatsView";
 import SettingsView from "./components/SettingsView";
 import { BirthdayGuide } from "./components/BirthdayGuide";
+import { FishSymbol } from "./components/FishSymbol";
+import giftBg from "./assets/gift-background.jpg";
 import { flushPersist, useAppStore } from "./store/useAppStore";
 import { syncCountdownWidgets } from "./lib/widget";
 import { isDesktopRuntime, isMobileOS } from "./lib/env";
@@ -93,13 +95,29 @@ export default function App() {
   return (
     <div
       className={cn(
-        "flex h-full flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]",
+        "relative isolate flex h-full flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]",
         // Android runs edge-to-edge, so reserve the status bar instead of
         // letting the header sit under the notification shade. The 24px floor
         // covers older WebViews that report an inset of 0.
         mobile ? "pt-[max(env(safe-area-inset-top),24px)]" : "pt-[env(safe-area-inset-top)]",
       )}
     >
+      {/* Gift edition: WorkBuddy-style wallpaper background (柳 + 榆) with a
+          readable wash, plus 子瑜's fish symbol drifting softly in the scene. */}
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <img src={giftBg} alt="" className="h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-canvas/50 dark:bg-canvas/85" />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/15 to-transparent dark:from-black/25" />
+        <FishSymbol
+          size={180}
+          className="absolute -bottom-8 right-8 rotate-12 text-brand/20 dark:text-brand/25"
+        />
+        <FishSymbol
+          size={96}
+          className="absolute top-28 right-[26%] -rotate-6 text-brand/15 dark:text-brand/20"
+        />
+      </div>
+
       <div className="flex min-h-0 flex-1">
         <Sidebar view={view} onChange={setView} />
 

@@ -445,6 +445,27 @@ export async function initStore(): Promise<void> {
   });
 
   useAppStore.subscribe((state) => persist(state));
+
+  // Gift edition — first run only: seed 子瑜's yearly birthday countdown
+  // (April 21). Guarded by `loaded === null` so existing user data is never
+  // touched, and by a title check so it cannot be duplicated across windows.
+  if (loaded === null) {
+    const state = useAppStore.getState();
+    if (!state.countdowns.some((c) => c.title === "子瑜的生日")) {
+      const now = new Date();
+      const passedThisYear = now.getMonth() > 3 || (now.getMonth() === 3 && now.getDate() > 21);
+      const year = passedThisYear ? now.getFullYear() + 1 : now.getFullYear();
+      state.addCountdown({
+        title: "子瑜的生日",
+        date: `${year}-04-21`,
+        color: "#ff8a1f",
+        note: "生日快乐，成年快乐 🎂",
+        repeat: "yearly",
+        style: "classic",
+        calendar: "solar",
+      });
+    }
+  }
 }
 
 /**

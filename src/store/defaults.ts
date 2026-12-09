@@ -57,7 +57,7 @@ export const defaultSettings: Settings = {
   autoLaunch: false,
   closeToTray: true,
   theme: "system",
-  accent: "birthday",
+  accent: "orange",
   enableBirthdayBadge: true,
   birthdayGuideSeen: false,
 };

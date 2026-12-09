@@ -183,6 +183,10 @@ export interface Settings {
   closeToTray: boolean;
   theme: ThemeMode;
   accent: Accent;
+  /** 生日标识：开启后首次打开会显示欢迎引导。 */
+  enableBirthdayBadge: boolean;
+  /** 引导是否已经看过（看过后不再自动弹出）。 */
+  birthdayGuideSeen: boolean;
 }
 
 export interface TimerState {

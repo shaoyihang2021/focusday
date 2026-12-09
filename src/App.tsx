@@ -7,6 +7,9 @@ import TodoView from "./components/TodoView";
 import CountdownView from "./components/CountdownView";
 import StatsView from "./components/StatsView";
 import SettingsView from "./components/SettingsView";
+import { BirthdayGuide } from "./components/BirthdayGuide";
+import { FishSymbol } from "./components/FishSymbol";
+import giftBg from "./assets/gift-background.jpg";
 import { flushPersist, useAppStore } from "./store/useAppStore";
 import { syncCountdownWidgets } from "./lib/widget";
 import { isDesktopRuntime, isMobileOS } from "./lib/env";
@@ -92,23 +95,46 @@ export default function App() {
   return (
     <div
       className={cn(
-        "flex h-full flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]",
+        "relative isolate flex h-full flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]",
         // Android runs edge-to-edge, so reserve the status bar instead of
         // letting the header sit under the notification shade. The 24px floor
         // covers older WebViews that report an inset of 0.
         mobile ? "pt-[max(env(safe-area-inset-top),24px)]" : "pt-[env(safe-area-inset-top)]",
       )}
     >
+      {/* 礼物版背景：柳树 + 榆树的暖金壁纸，加一层可读性蒙版，
+          右下角再落一条淡淡的小鱼符号。 */}
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+        <img src={giftBg} alt="" className="h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-canvas/55 dark:bg-canvas/85" />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent dark:from-black/25" />
+        <FishSymbol
+          size={190}
+          weight={4}
+          className="absolute -bottom-10 right-6 rotate-12 text-brand/25 dark:text-brand/30"
+        />
+        <FishSymbol
+          size={100}
+          weight={4}
+          className="absolute top-24 right-[30%] -rotate-6 text-brand/20 dark:text-brand/25"
+        />
+      </div>
+
       <div className="flex min-h-0 flex-1">
         <Sidebar view={view} onChange={setView} />
 
         <main className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-card/80 px-4 backdrop-blur-xl md:h-16 md:px-6">
-            <div className="min-w-0">
-              <h1 className="truncate text-base font-bold tracking-tight text-ink">
-                {META[view].title}
-              </h1>
-              <p className="truncate text-xs text-muted">{META[view].subtitle}</p>
+            <div className="flex min-w-0 items-center gap-2">
+              {mobile ? (
+                <FishSymbol size={20} weight={4.4} className="shrink-0 text-brand" />
+              ) : null}
+              <div className="min-w-0">
+                <h1 className="truncate text-base font-bold tracking-tight text-ink">
+                  {META[view].title}
+                </h1>
+                <p className="truncate text-xs text-muted">{META[view].subtitle}</p>
+              </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {desktop ? (
@@ -181,6 +207,8 @@ export default function App() {
       </div>
 
       <MobileNav view={view} onChange={setView} />
+
+      <BirthdayGuide />
     </div>
   );
 }

@@ -116,14 +116,14 @@
 }
 
 :root[data-accent="orange"] {
-  --fd-brand: #ff7a00;
-  --fd-brand-deep: #cc5500;
-  --fd-brand-soft: rgba(255, 122, 0, 0.14);
+  --fd-brand: #ff8a1f;
+  --fd-brand-deep: #cf5f00;
+  --fd-brand-soft: rgba(255, 138, 31, 0.14);
 }
 .dark[data-accent="orange"] {
-  --fd-brand: #ff8a1f;
-  --fd-brand-deep: #ffb347;
-  --fd-brand-soft: rgba(255, 138, 31, 0.18);
+  --fd-brand: #ffa23d;
+  --fd-brand-deep: #ffc07a;
+  --fd-brand-soft: rgba(255, 162, 61, 0.2);
 }
 
 html,

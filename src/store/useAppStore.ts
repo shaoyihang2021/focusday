@@ -66,6 +66,7 @@ import {
   computeResetPresets,
   computeUpdatedSettings,
 } from "./settingsEngine";
+import { GIFT_NAME, nextBirthdayISO } from "../lib/gift";
 
 export interface NewCountdown {
   title: string;
@@ -445,6 +446,24 @@ export async function initStore(): Promise<void> {
   });
 
   useAppStore.subscribe((state) => persist(state));
+
+  // 礼物版：仅在首次运行（没有任何本地存档）时，种下她的生日倒数日。
+  // 用 title 去重，保证多窗口或后续版本都不会重复添加、也不会覆盖已有数据。
+  if (loaded === null) {
+    const state = useAppStore.getState();
+    const title = `${GIFT_NAME}的生日`;
+    if (!state.countdowns.some((c) => c.title === title)) {
+      state.addCountdown({
+        title,
+        date: nextBirthdayISO(),
+        color: "#ff8a1f",
+        note: "生日快乐 🎂",
+        repeat: "yearly",
+        style: "classic",
+        calendar: "solar",
+      });
+    }
+  }
 }
 
 /**

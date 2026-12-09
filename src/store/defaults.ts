@@ -59,7 +59,7 @@ export const defaultSettings: Settings = {
   theme: "system",
   accent: "orange",
   enableBirthdayBadge: true,
-  birthdayGuideSeen: false,
+  birthdayGuideVersion: 0,
   appBackground: null,
 };
 
@@ -467,7 +467,7 @@ export function sanitizeState(input: unknown): AppState {
         settings.enableBirthdayBadge,
         defaultSettings.enableBirthdayBadge,
       ),
-      birthdayGuideSeen: asBool(settings.birthdayGuideSeen, defaultSettings.birthdayGuideSeen),
+      birthdayGuideVersion: Math.max(0, Math.round(asNumber(settings.birthdayGuideVersion, 0))),
       appBackground: asImage(settings.appBackground),
     },
     timer: {

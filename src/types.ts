@@ -185,8 +185,8 @@ export interface Settings {
   accent: Accent;
   /** 生日标识：开启后首次打开会显示欢迎引导。 */
   enableBirthdayBadge: boolean;
-  /** 引导是否已经看过（看过后不再自动弹出）。 */
-  birthdayGuideSeen: boolean;
+  /** 已看过的引导版本；低于当前版本时，升级后会再弹一次。 */
+  birthdayGuideVersion: number;
   /** 主界面自定义背景图片（data URL）；为空时使用内置壁纸。 */
   appBackground: string | null;
 }

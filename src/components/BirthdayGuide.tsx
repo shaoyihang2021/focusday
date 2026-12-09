@@ -6,6 +6,9 @@ import { cn } from "../lib/cn";
 import { FishSymbol } from "./FishSymbol";
 import { GIFT_NAME, BIRTH_MONTH, BIRTH_DAY, hasReachedAdult } from "../lib/gift";
 
+/** 引导内容版本：改过引导就 +1，老用户升级后会再看一次新版。 */
+export const GUIDE_VERSION = 2;
+
 const FEATURES = [
   { icon: Target, title: "专注番茄钟", desc: "25 分钟高质量专注，让每一刻都有分量" },
   {
@@ -30,7 +33,9 @@ const LOG_CURVE = (() => {
 })();
 
 export function BirthdayGuide() {
-  const open = useAppStore((s) => s.settings.enableBirthdayBadge && !s.settings.birthdayGuideSeen);
+  const open = useAppStore(
+    (s) => s.settings.enableBirthdayBadge && s.settings.birthdayGuideVersion < GUIDE_VERSION,
+  );
   const updateSettings = useAppStore((s) => s.updateSettings);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const [page, setPage] = useState(0);
@@ -38,7 +43,7 @@ export function BirthdayGuide() {
   // 只有还没到成年日时才提"即将成年"，过了这天就只送生日祝福。
   const turningAdult = !hasReachedAdult();
 
-  const dismiss = () => updateSettings({ birthdayGuideSeen: true });
+  const dismiss = () => updateSettings({ birthdayGuideVersion: GUIDE_VERSION });
 
   useEffect(() => {
     if (!open) return;

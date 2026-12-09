@@ -23,7 +23,7 @@ export function readThemeFromStorage(): ThemeMode | null {
 export function readAccentFromStorage(): Accent | null {
   try {
     const raw = localStorage.getItem(ACCENT_KEY) as Accent | null;
-    if (raw && ["tomato", "ocean", "violet", "forest", "orange"].includes(raw)) return raw;
+    if (raw && ["tomato", "ocean", "violet", "forest", "orange", "birthday"].includes(raw)) return raw;
   } catch {
     /* ignore */
   }

@@ -57,12 +57,12 @@ export const defaultSettings: Settings = {
   autoLaunch: false,
   closeToTray: true,
   theme: "system",
-  accent: "tomato",
+  accent: "birthday",
   enableBirthdayBadge: true,
   birthdayGuideSeen: false,
 };
 
-export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange"];
+export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange", "birthday"];
 
 export const WIDGET_SKINS = ["glass", "solid", "outline", "ghost"] as const;
 export const NOISE_TYPES = ["off", "white", "pink", "brown", "rain", "cafe"] as const;

@@ -72,6 +72,7 @@ const SIZES: { value: WidgetSize; label: string }[] = [
 ];
 
 const ACCENT_SWATCH: { value: Accent; label: string; color: string }[] = [
+  { value: "birthday", label: "生日粉", color: "#ff3d7f" },
   { value: "tomato", label: "番茄红", color: "#ff3b30" },
   { value: "orange", label: "橘色", color: "#ff7a00" },
   { value: "ocean", label: "海洋蓝", color: "#007aff" },

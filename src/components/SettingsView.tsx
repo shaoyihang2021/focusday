@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import {
   Bell,
+  Cake,
   Database,
   Download,
   ExternalLink,
@@ -209,6 +210,23 @@ export default function SettingsView() {
               />
             ))}
           </div>
+        </Row>
+        <Row label="生日标识" hint="启用后，首次打开会显示欢迎引导">
+          <Toggle
+            checked={settings.enableBirthdayBadge}
+            onChange={(v) => updateSettings({ enableBirthdayBadge: v })}
+            label=""
+          />
+        </Row>
+        <Row label="重新打开欢迎引导" hint="随时回顾 FocusDay 的核心功能介绍">
+          <button
+            type="button"
+            onClick={() => updateSettings({ birthdayGuideSeen: false, enableBirthdayBadge: true })}
+            disabled={!settings.enableBirthdayBadge}
+            className="flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-solid disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Cake size={14} /> 立即查看
+          </button>
         </Row>
       </Section>
 

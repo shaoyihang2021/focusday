@@ -58,6 +58,8 @@ export const defaultSettings: Settings = {
   closeToTray: true,
   theme: "system",
   accent: "tomato",
+  enableBirthdayBadge: true,
+  birthdayGuideSeen: false,
 };
 
 export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange"];
@@ -460,6 +462,11 @@ export function sanitizeState(input: unknown): AppState {
         settings.theme === "light" || settings.theme === "dark" || settings.theme === "system"
           ? settings.theme
           : defaultSettings.theme,
+      enableBirthdayBadge: asBool(
+        settings.enableBirthdayBadge,
+        defaultSettings.enableBirthdayBadge,
+      ),
+      birthdayGuideSeen: asBool(settings.birthdayGuideSeen, defaultSettings.birthdayGuideSeen),
     },
     timer: {
       mode: timerMode,

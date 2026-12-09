@@ -183,6 +183,8 @@ export interface Settings {
   closeToTray: boolean;
   theme: ThemeMode;
   accent: Accent;
+  enableBirthdayBadge: boolean;
+  birthdayGuideSeen: boolean;
 }
 
 export interface TimerState {

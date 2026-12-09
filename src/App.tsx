@@ -7,6 +7,7 @@ import TodoView from "./components/TodoView";
 import CountdownView from "./components/CountdownView";
 import StatsView from "./components/StatsView";
 import SettingsView from "./components/SettingsView";
+import { BirthdayGuide } from "./components/BirthdayGuide";
 import { flushPersist, useAppStore } from "./store/useAppStore";
 import { syncCountdownWidgets } from "./lib/widget";
 import { isDesktopRuntime, isMobileOS } from "./lib/env";
@@ -181,6 +182,8 @@ export default function App() {
       </div>
 
       <MobileNav view={view} onChange={setView} />
+
+      <BirthdayGuide />
     </div>
   );
 }

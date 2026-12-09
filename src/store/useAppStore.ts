@@ -7,27 +7,23 @@ import type {
   CountdownStyle,
   RepeatMode,
   Settings,
-  SubStep,
   Tag,
   ThemeMode,
   TimerMode,
   TimerTiming,
-  Todo,
   PresetId,
+  TimerState,
+  Todo,
 } from "../types";
 import {
-  TAG_COLORS,
   defaultSettings,
   defaultState,
   defaultTags,
   defaultTimer,
-  rolloverRepeats,
   sanitizeState,
-  uid,
 } from "./defaults";
 import { broadcastState, loadState, onRemoteState, saveState } from "./persist";
-import { durationFor, initialSeconds, minutesKeyFor } from "../lib/timer";
-import { activePresetId, defaultPresetValues, rememberPresetEdit } from "../lib/timerPresets";
+import { initialSeconds } from "../lib/timer";
 import { todayISO } from "../lib/date";
 import { ensureNotificationPermission, notify, playChime } from "../lib/notify";
 import { applyAccent, applyTheme } from "../lib/theme";
@@ -45,6 +41,31 @@ import {
   transitionStart,
   updateFocusByDay,
 } from "./timerEngine";
+import {
+  clearCompletedTodos,
+  createCountdown,
+  createStep,
+  createTodo,
+  findOrCreateTag,
+  reorderCountdowns,
+  reorderSteps,
+  removeCountdownFromList,
+  removeStepFromTodos,
+  removeTagFromLists,
+  removeTodoFromList,
+  rolloverRepeats,
+  toggleCountdownPinned,
+  toggleDone,
+  toggleStepOnTodo,
+  updateCountdownInList,
+  updateTodoInList,
+} from "./todosEngine";
+import type { NewCountdownInput, NewTodoInput } from "./todosEngine";
+import {
+  computeAppliedPreset,
+  computeResetPresets,
+  computeUpdatedSettings,
+} from "./settingsEngine";
 
 export interface NewCountdown {
   title: string;
@@ -172,96 +193,43 @@ export const useAppStore = create<Store>((set, get) => ({
   },
 
   addTodo: (title, estimate, priority, tagIds = [], repeat = "none") => {
-    const trimmed = title.trim();
-    if (!trimmed) return;
-    const todo: Todo = {
-      id: uid(),
-      title: trimmed,
-      done: false,
-      estimate: Math.max(1, Math.min(12, estimate)),
-      completed: 0,
-      priority,
-      tags: [...tagIds],
-      steps: [],
-      repeat,
-      focusMinutes: 0,
-      createdAt: Date.now(),
-    };
+    const input: NewTodoInput = { title, estimate, priority, tagIds, repeat };
+    const todo = createTodo(input);
+    if (!todo) return;
     set((s) => ({ todos: [todo, ...s.todos] }));
   },
 
   addTag: (name) => {
-    const trimmed = name.trim();
-    if (!trimmed) return null;
     const { tags } = get();
-    const existing = tags.find((t) => t.name.toLowerCase() === trimmed.toLowerCase());
-    if (existing) return existing;
-    const tag: Tag = {
-      id: uid(),
-      name: trimmed,
-      color: TAG_COLORS[tags.length % TAG_COLORS.length],
-    };
-    set((s) => ({ tags: [...s.tags, tag] }));
-    return tag;
+    const next = findOrCreateTag(tags, name);
+    if (!next) return null;
+    if (tags.includes(next)) return next;
+    set((s) => ({ tags: [...s.tags, next] }));
+    return next;
   },
 
   removeTag: (id) =>
-    set((s) => ({
-      tags: s.tags.filter((t) => t.id !== id),
-      todos: s.todos.map((todo) =>
-        todo.tags.includes(id) ? { ...todo, tags: todo.tags.filter((tagId) => tagId !== id) } : todo,
-      ),
-    })),
+    set((s) => removeTagFromLists(s.tags, s.todos, id)),
 
   updateTodo: (id, patch) =>
-    set((s) => ({ todos: s.todos.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+    set((s) => ({ todos: updateTodoInList(s.todos, id, patch) })),
 
   addStep: (todoId, title) => {
-    const trimmed = title.trim();
-    if (!trimmed) return;
-    const step: SubStep = { id: uid(), title: trimmed, done: false };
+    const step = createStep(todoId, title);
+    if (!step) return;
     set((s) => ({
       todos: s.todos.map((t) => (t.id === todoId ? { ...t, steps: [...t.steps, step] } : t)),
     }));
   },
 
   toggleStep: (todoId, stepId) =>
-    set((s) => ({
-      todos: s.todos.map((t) => {
-        if (t.id !== todoId) return t;
-        const steps = t.steps.map((step) =>
-          step.id === stepId ? { ...step, done: !step.done } : step,
-        );
-        const stepNowDone = steps.find((step) => step.id === stepId)?.done ?? false;
-        const allDone = steps.length > 0 && steps.every((step) => step.done);
-
-        // Checking the last step completes the task; unchecking one reopens it.
-        if (allDone) return { ...t, steps, done: true, doneAt: Date.now() };
-        if (!stepNowDone && t.done) return { ...t, steps, done: false, doneAt: undefined };
-        return { ...t, steps };
-      }),
-    })),
+    set((s) => ({ todos: toggleStepOnTodo(s.todos, todoId, stepId) })),
 
   removeStep: (todoId, stepId) =>
-    set((s) => ({
-      todos: s.todos.map((t) =>
-        t.id === todoId ? { ...t, steps: t.steps.filter((step) => step.id !== stepId) } : t,
-      ),
-    })),
+    set((s) => ({ todos: removeStepFromTodos(s.todos, todoId, stepId) })),
 
   moveStep: (todoId, from, to) =>
-    set((s) => ({
-      todos: s.todos.map((t) => {
-        if (t.id !== todoId) return t;
-        if (from === to || from < 0 || to < 0 || from >= t.steps.length || to >= t.steps.length) {
-          return t;
-        }
-        const steps = [...t.steps];
-        const [moved] = steps.splice(from, 1);
-        steps.splice(to, 0, moved);
-        return { ...t, steps };
-      }),
-    })),
+    set((s) => ({ todos: reorderSteps(s.todos, todoId, from, to) })),
 
   rolloverRepeats: () => {
     const { todos } = get();
@@ -270,34 +238,31 @@ export const useAppStore = create<Store>((set, get) => ({
   },
 
   toggleTodo: (id) =>
-    set((s) => ({
-      todos: s.todos.map((t) => {
-        if (t.id !== id) return t;
-        const done = !t.done;
-        // A task with a checklist is "done" exactly when every step is done, so
-        // toggling either side keeps the two in sync.
-        const steps =
-          t.steps.length > 0 ? t.steps.map((step) => ({ ...step, done })) : t.steps;
-        return { ...t, done, doneAt: done ? Date.now() : undefined, steps };
-      }),
-      timer:
-        s.timer.activeTodoId === id && !s.todos.find((t) => t.id === id)?.done
-          ? { ...s.timer, activeTodoId: null }
-          : s.timer,
-    })),
+    set((s) => {
+      const todos = toggleDone(s.todos, id);
+      const target = todos.find((t) => t.id === id);
+      const activeNow = target?.done ?? false;
+      return {
+        todos,
+        timer:
+          s.timer.activeTodoId === id && activeNow
+            ? { ...s.timer, activeTodoId: null }
+            : s.timer,
+      };
+    }),
 
   removeTodo: (id) =>
     set((s) => ({
-      todos: s.todos.filter((t) => t.id !== id),
+      todos: removeTodoFromList(s.todos, id),
       timer: s.timer.activeTodoId === id ? { ...s.timer, activeTodoId: null } : s.timer,
     })),
 
   clearDoneTodos: () =>
     set((s) => {
-      const remaining = s.todos.filter((t) => !t.done);
-      const activeAlive = remaining.some((t) => t.id === s.timer.activeTodoId);
+      const todos = clearCompletedTodos(s.todos);
+      const activeAlive = todos.some((t) => t.id === s.timer.activeTodoId);
       return {
-        todos: remaining,
+        todos,
         timer: activeAlive ? s.timer : { ...s.timer, activeTodoId: null },
       };
     }),
@@ -305,112 +270,47 @@ export const useAppStore = create<Store>((set, get) => ({
   setActiveTodo: (id) => set((s) => ({ timer: { ...s.timer, activeTodoId: id } })),
 
   addCountdown: (input) => {
-    const trimmed = input.title.trim();
-    if (!trimmed || !input.date) return;
-    const item: Countdown = {
-      id: uid(),
-      title: trimmed,
-      date: input.date,
-      color: input.color,
-      note: input.note?.trim() || undefined,
-      pinned: false,
-      repeat: input.repeat,
-      intervalDays: input.intervalDays,
-      style: input.style,
-      subtitleEn: input.subtitleEn?.trim() || undefined,
-      calendar: input.calendar ?? "solar",
-      leapMonth: input.calendar === "lunar" ? input.leapMonth === true : undefined,
-      createdAt: Date.now(),
-    };
-    set((s) => ({ countdowns: [...s.countdowns, item] }));
+    const result = createCountdown(input as NewCountdownInput);
+    if (!result) return;
+    set((s) => ({ countdowns: [result, ...s.countdowns] }));
   },
 
   updateCountdown: (id, patch) =>
-    set((s) => ({
-      countdowns: s.countdowns.map((c) => (c.id === id ? { ...c, ...patch } : c)),
-    })),
+    set((s) => ({ countdowns: updateCountdownInList(s.countdowns, id, patch) })),
 
   removeCountdown: (id) =>
-    set((s) => ({ countdowns: s.countdowns.filter((c) => c.id !== id) })),
+    set((s) => ({ countdowns: removeCountdownFromList(s.countdowns, id) })),
 
   togglePinned: (id) =>
-    set((s) => ({
-      countdowns: s.countdowns.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)),
-    })),
+    set((s) => ({ countdowns: toggleCountdownPinned(s.countdowns, id) })),
 
   setCountdownOrder: (ids) =>
-    set((s) => {
-      const position = new Map(ids.map((id, index) => [id, index]));
-      return {
-        countdowns: s.countdowns.map((c) =>
-          position.has(c.id) ? { ...c, order: position.get(c.id) } : c,
-        ),
-      };
-    }),
+    set((s) => ({ countdowns: reorderCountdowns(s.countdowns, ids) })),
 
   updateSettings: (patch, options) => {
     const { settings, timer } = get();
-    const next: Settings = { ...settings, ...patch };
-    // While a preset is active, tweaking any length rewrites that preset too,
-    // so switching to another chip and back keeps the numbers the user chose.
-    const durationEdited =
-      patch.workMin !== undefined || patch.shortMin !== undefined || patch.longMin !== undefined;
-    if (durationEdited && options?.rememberPreset !== false) {
-      next.presetValues = rememberPresetEdit(next.presetValues, activePresetId(settings), {
-        workMin: next.workMin,
-        shortMin: next.shortMin,
-        longMin: next.longMin,
-      });
-    }
-    // Editing the current phase's length also re-arms the clock, so the new
-    // preset shows up immediately instead of leaving a stale paused round.
-    // Running rounds keep their own length and pick the new preset next round.
-    const key = minutesKeyFor(timer.mode);
-    const editedCurrentPreset = patch[key] !== undefined && patch[key] !== settings[key];
-    const stopwatchFocus = timer.timing === "stopwatch" && timer.mode === "work";
-    const nextTimer =
-      editedCurrentPreset && !timer.running && !stopwatchFocus
-        ? { ...timer, remaining: durationFor(timer.mode, next), duration: durationFor(timer.mode, next) }
-        : timer;
-    set({ settings: next, timer: nextTimer });
-    applyTheme(next.theme);
-    applyAccent(next.accent);
-    if (patch.notify === true) void ensureNotificationPermission();
+    const { nextSettings, nextTimer, shouldRequestNotifyPerm } = computeUpdatedSettings(
+      settings,
+      timer,
+      patch,
+      options,
+    );
+    set({ settings: nextSettings, timer: nextTimer });
+    applyTheme(nextSettings.theme);
+    applyAccent(nextSettings.accent);
+    if (shouldRequestNotifyPerm) void ensureNotificationPermission();
   },
 
   applyPreset: (id) => {
     const { settings, timer } = get();
-    const values = settings.presetValues[id];
-    const next: Settings = { ...settings, ...values };
-    const key = minutesKeyFor(timer.mode);
-    const changed = values[key] !== settings[key];
-    const stopwatchFocus = timer.timing === "stopwatch" && timer.mode === "work";
-    const nextTimer =
-      changed && !timer.running && !stopwatchFocus
-        ? { ...timer, remaining: durationFor(timer.mode, next), duration: durationFor(timer.mode, next) }
-        : timer;
-    set({ settings: next, timer: nextTimer });
+    const { nextSettings, nextTimer } = computeAppliedPreset(settings, timer, id);
+    set({ settings: nextSettings, timer: nextTimer });
   },
 
   resetPresets: () => {
     const { settings, timer } = get();
-    const activeId = activePresetId(settings);
-    const factory = activeId ? defaultPresetValues[activeId] : null;
-    const next: Settings = {
-      ...settings,
-      presetValues: { ...defaultPresetValues },
-      // When the current lengths match a preset, restoring that preset's
-      // factory numbers also re-arms the clock so the change is visible.
-      ...(factory ? factory : {}),
-    };
-    const key = minutesKeyFor(timer.mode);
-    const changed = factory ? factory[key] !== settings[key] : false;
-    const stopwatchFocus = timer.timing === "stopwatch" && timer.mode === "work";
-    const nextTimer =
-      changed && !timer.running && !stopwatchFocus
-        ? { ...timer, remaining: durationFor(timer.mode, next), duration: durationFor(timer.mode, next) }
-        : timer;
-    set({ settings: next, timer: nextTimer });
+    const { nextSettings, nextTimer } = computeResetPresets(settings, timer);
+    set({ settings: nextSettings, timer: nextTimer });
   },
 
   setTheme: (theme) => {

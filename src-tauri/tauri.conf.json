@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "FocusDay",
+  "productName": "FocusDay Gift",
   "version": "0.20.5",
-  "identifier": "com.shaoyihang.focusday",
+  "identifier": "com.shaoyihang.focusdaygift",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "FocusDay · 番茄待办与倒数日",
+        "title": "FocusDay Gift · 番茄待办与倒数日",
         "width": 1120,
         "height": 740,
         "minWidth": 960,

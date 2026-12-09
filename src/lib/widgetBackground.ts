@@ -45,6 +45,15 @@ async function shrink(source: string): Promise<string> {
  * background, or null when the user cancelled or the app is not in Tauri.
  */
 export async function pickWidgetBackground(): Promise<string | null> {
+  return pickBackground("选择小组件背景图片");
+}
+
+/** 主界面背景图：同样的选择 + 压缩流程，只是文案不同。 */
+export async function pickAppBackground(): Promise<string | null> {
+  return pickBackground("选择主界面背景图片");
+}
+
+async function pickBackground(title: string): Promise<string | null> {
   if (!isTauri()) return null;
   const [{ open }, { invoke }] = await Promise.all([
     import("@tauri-apps/plugin-dialog"),
@@ -52,7 +61,7 @@ export async function pickWidgetBackground(): Promise<string | null> {
   ]);
 
   const picked = await open({
-    title: "选择小组件背景图片",
+    title,
     multiple: false,
     filters: [{ name: "图片", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp"] }],
   });

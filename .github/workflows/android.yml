@@ -70,7 +70,7 @@ jobs:
       - name: Configure release signing
         if: env.IS_RELEASE == 'true'
         env:
-          EXPECTED_CERT_SHA256: "78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0"
+          EXPECTED_CERT_SHA256: "8d3d5e8042ba297894a7890cbea03ba203704bb90c2bb4d970b06ae66890c8f9"
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -87,7 +87,7 @@ jobs:
       - name: Verify release APK
         if: env.IS_RELEASE == 'true'
         env:
-          EXPECTED_CERT_SHA256: "78dc3b0b1d3792e4fcd9214c20459090dc8c15cc6f18b4adde01fedcee5851f0"
+          EXPECTED_CERT_SHA256: "8d3d5e8042ba297894a7890cbea03ba203704bb90c2bb4d970b06ae66890c8f9"
         run: |
           set -euo pipefail
           mapfile -t apks < <(find src-tauri/gen/android/app/build/outputs/apk -type f -name "*.apk" -path '*/release/*' ! -name '*-unsigned.apk' -print)

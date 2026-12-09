@@ -9,7 +9,7 @@ export type TimerTiming = "countdown" | "stopwatch";
 export type WidgetSize = "small" | "medium" | "large";
 
 /** Accent colour scheme applied across the whole UI. */
-export type Accent = "tomato" | "ocean" | "violet" | "forest" | "orange" | "birthday";
+export type Accent = "tomato" | "ocean" | "violet" | "forest" | "orange";
 
 /** Appearance variants for the detached desktop widget. */
 export type WidgetSkin = "glass" | "solid" | "outline" | "ghost";
@@ -183,8 +183,12 @@ export interface Settings {
   closeToTray: boolean;
   theme: ThemeMode;
   accent: Accent;
+  /** 生日标识：开启后首次打开会显示欢迎引导。 */
   enableBirthdayBadge: boolean;
+  /** 引导是否已经看过（看过后不再自动弹出）。 */
   birthdayGuideSeen: boolean;
+  /** 主界面自定义背景图片（data URL）；为空时使用内置壁纸。 */
+  appBackground: string | null;
 }
 
 export interface TimerState {

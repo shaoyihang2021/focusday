@@ -66,6 +66,7 @@ import {
   computeResetPresets,
   computeUpdatedSettings,
 } from "./settingsEngine";
+import { GIFT_NAME, nextBirthdayISO } from "../lib/gift";
 
 export interface NewCountdown {
   title: string;
@@ -446,20 +447,17 @@ export async function initStore(): Promise<void> {
 
   useAppStore.subscribe((state) => persist(state));
 
-  // Gift edition — first run only: seed 子瑜's yearly birthday countdown
-  // (April 21). Guarded by `loaded === null` so existing user data is never
-  // touched, and by a title check so it cannot be duplicated across windows.
+  // 礼物版：仅在首次运行（没有任何本地存档）时，种下她的生日倒数日。
+  // 用 title 去重，保证多窗口或后续版本都不会重复添加、也不会覆盖已有数据。
   if (loaded === null) {
     const state = useAppStore.getState();
-    if (!state.countdowns.some((c) => c.title === "子瑜的生日")) {
-      const now = new Date();
-      const passedThisYear = now.getMonth() > 3 || (now.getMonth() === 3 && now.getDate() > 21);
-      const year = passedThisYear ? now.getFullYear() + 1 : now.getFullYear();
+    const title = `${GIFT_NAME}的生日`;
+    if (!state.countdowns.some((c) => c.title === title)) {
       state.addCountdown({
-        title: "子瑜的生日",
-        date: `${year}-04-21`,
+        title,
+        date: nextBirthdayISO(),
         color: "#ff8a1f",
-        note: "生日快乐，成年快乐 🎂",
+        note: "生日快乐 🎂",
         repeat: "yearly",
         style: "classic",
         calendar: "solar",

@@ -32,7 +32,7 @@ import {
   setGlobalShortcut,
 } from "../lib/widget";
 import { exportBackup, importBackup } from "../lib/backup";
-import { pickWidgetBackground } from "../lib/widgetBackground";
+import { pickWidgetBackground, pickAppBackground } from "../lib/widgetBackground";
 import { openReleasePage } from "../lib/links";
 import { isDesktopRuntime, isMobileOS, isTauri } from "../lib/env";
 import { formatDate, todayISO } from "../lib/date";
@@ -72,13 +72,19 @@ const SIZES: { value: WidgetSize; label: string }[] = [
 ];
 
 const ACCENT_SWATCH: { value: Accent; label: string; color: string }[] = [
-  { value: "birthday", label: "生日粉", color: "#ff3d7f" },
   { value: "tomato", label: "番茄红", color: "#ff3b30" },
   { value: "orange", label: "刘橘", color: "#ff8a1f" },
   { value: "ocean", label: "海洋蓝", color: "#007aff" },
   { value: "violet", label: "紫罗兰", color: "#5856d6" },
   { value: "forest", label: "森林绿", color: "#34c759" },
 ];
+
+/** 选中某些配色时，在说明文字里带上她的专属叫法。 */
+const ACCENT_NICKNAME: Partial<Record<Accent, string>> = {
+  orange: "刘橘",
+  forest: "柳绿",
+  violet: "流紫",
+};
 
 const SKINS: { value: WidgetSkin; label: string }[] = [
   { value: "glass", label: "玻璃" },
@@ -192,13 +198,27 @@ export default function SettingsView() {
     }
   };
 
+  const handlePickAppBackground = async () => {
+    try {
+      const background = await pickAppBackground();
+      if (!background) return;
+      updateSettings({ appBackground: background });
+      setStatus("主界面背景已更新");
+    } catch (err) {
+      setStatus(`设置背景图片失败：${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
       <Section icon={<Palette size={16} />} title="外观">
         <Row label="主题" hint="浅色 / 深色 / 跟随系统">
           <ThemeToggle value={settings.theme} onChange={setTheme} labels />
         </Row>
-        <Row label="主题配色" hint="统一改变按钮、进度环与选中态的强调色">
+        <Row
+          label="主题配色"
+          hint={`统一改变按钮、进度环与选中态的强调色${ACCENT_NICKNAME[settings.accent] ? `（${ACCENT_NICKNAME[settings.accent]}）` : ""}`}
+        >
           <div className="flex items-center gap-1.5">
             {ACCENT_SWATCH.map((accent) => (
               <ColorSwatch
@@ -212,13 +232,47 @@ export default function SettingsView() {
             ))}
           </div>
         </Row>
+        <Row
+          label="自定义背景"
+          hint={
+            settings.appBackground
+              ? "图片仅保存在本地；点“恢复默认”回到柳榆壁纸"
+              : "选一张自己的照片作为主界面背景"
+          }
+        >
+          <div className="flex shrink-0 items-center gap-2">
+            {settings.appBackground ? (
+              <img
+                src={settings.appBackground}
+                alt=""
+                className="h-8 w-12 rounded-md border border-line object-cover"
+              />
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void handlePickAppBackground()}
+              className="flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-solid"
+            >
+              <ImagePlus size={14} /> 选择图片
+            </button>
+            {settings.appBackground ? (
+              <button
+                type="button"
+                onClick={() => updateSettings({ appBackground: null })}
+                className="rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-muted transition-colors hover:text-ink"
+              >
+                恢复默认
+              </button>
+            ) : null}
+          </div>
+        </Row>
         <Toggle
           checked={settings.enableBirthdayBadge}
           onChange={(v) => updateSettings({ enableBirthdayBadge: v })}
           label="生日标识"
           hint="启用后，首次打开会显示欢迎引导"
         />
-        <Row label="重新打开引导" hint="随时回顾 FocusDay 的核心功能介绍">
+        <Row label="重新打开引导" hint="随时回顾这份生日礼物">
           <button
             type="button"
             onClick={() => updateSettings({ birthdayGuideSeen: false, enableBirthdayBadge: true })}

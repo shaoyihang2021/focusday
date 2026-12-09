@@ -50,6 +50,8 @@ export default function App() {
   const syncWidgetVisible = useAppStore((s) => s.syncWidgetVisible);
   const theme = useAppStore((s) => s.settings.theme);
   const setTheme = useAppStore((s) => s.setTheme);
+  // 自定义背景优先，没有则用内置的柳榆壁纸。
+  const appBackground = useAppStore((s) => s.settings.appBackground);
   const contentRef = useRef<HTMLDivElement>(null);
   const desktop = isDesktopRuntime();
   const mobile = isMobileOS();
@@ -102,19 +104,21 @@ export default function App() {
         mobile ? "pt-[max(env(safe-area-inset-top),24px)]" : "pt-[env(safe-area-inset-top)]",
       )}
     >
-      {/* Gift edition: WorkBuddy-style wallpaper background (柳 + 榆) with a
-          readable wash, plus 子瑜's fish symbol drifting softly in the scene. */}
+      {/* 礼物版背景：柳树 + 榆树的暖金壁纸，加一层可读性蒙版，
+          右下角再落一条淡淡的小鱼符号。 */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <img src={giftBg} alt="" className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-canvas/50 dark:bg-canvas/85" />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/15 to-transparent dark:from-black/25" />
+        <img src={appBackground ?? giftBg} alt="" className="h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-canvas/55 dark:bg-canvas/85" />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent dark:from-black/25" />
         <FishSymbol
-          size={180}
-          className="absolute -bottom-8 right-8 rotate-12 text-brand/20 dark:text-brand/25"
+          size={190}
+          weight={4}
+          className="absolute -bottom-10 right-6 rotate-12 text-brand/25 dark:text-brand/30"
         />
         <FishSymbol
-          size={96}
-          className="absolute top-28 right-[26%] -rotate-6 text-brand/15 dark:text-brand/20"
+          size={100}
+          weight={4}
+          className="absolute top-24 right-[30%] -rotate-6 text-brand/20 dark:text-brand/25"
         />
       </div>
 
@@ -123,11 +127,16 @@ export default function App() {
 
         <main className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-card/80 px-4 backdrop-blur-xl md:h-16 md:px-6">
-            <div className="min-w-0">
-              <h1 className="truncate text-base font-bold tracking-tight text-ink">
-                {META[view].title}
-              </h1>
-              <p className="truncate text-xs text-muted">{META[view].subtitle}</p>
+            <div className="flex min-w-0 items-center gap-2">
+              {mobile ? (
+                <FishSymbol size={20} weight={4.4} className="shrink-0 text-brand" />
+              ) : null}
+              <div className="min-w-0">
+                <h1 className="truncate text-base font-bold tracking-tight text-ink">
+                  {META[view].title}
+                </h1>
+                <p className="truncate text-xs text-muted">{META[view].subtitle}</p>
+              </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {desktop ? (

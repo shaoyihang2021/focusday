@@ -48,10 +48,6 @@ test("礼物版默认主题色为刘橘", () => {
   assert.equal(sanitizeState({}).settings.accent, "orange");
 });
 
-test("已保存的生日粉主题色被保留", () => {
-  assert.equal(sanitizeState({ settings: { accent: "birthday" } }).settings.accent, "birthday");
-});
-
 test("已保存的橘色主题色被保留", () => {
   assert.equal(sanitizeState({ settings: { accent: "orange" } }).settings.accent, "orange");
 });

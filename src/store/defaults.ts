@@ -60,9 +60,10 @@ export const defaultSettings: Settings = {
   accent: "orange",
   enableBirthdayBadge: true,
   birthdayGuideSeen: false,
+  appBackground: null,
 };
 
-export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange", "birthday"];
+export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange"];
 
 export const WIDGET_SKINS = ["glass", "solid", "outline", "ghost"] as const;
 export const NOISE_TYPES = ["off", "white", "pink", "brown", "rain", "cafe"] as const;
@@ -467,6 +468,7 @@ export function sanitizeState(input: unknown): AppState {
         defaultSettings.enableBirthdayBadge,
       ),
       birthdayGuideSeen: asBool(settings.birthdayGuideSeen, defaultSettings.birthdayGuideSeen),
+      appBackground: asImage(settings.appBackground),
     },
     timer: {
       mode: timerMode,

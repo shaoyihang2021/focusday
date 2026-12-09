@@ -4,7 +4,7 @@ import { useAppStore } from "../store/useAppStore";
 import { countdownInfo } from "../lib/date";
 import { todayStat } from "../lib/stats";
 import { cn } from "../lib/cn";
-import { BrandMark } from "./BrandMark";
+import { FishSymbol } from "./FishSymbol";
 
 const NAV: { value: View; label: string; Icon: typeof Timer }[] = [
   { value: "pomodoro", label: "番茄钟", Icon: Timer },
@@ -34,10 +34,13 @@ export function Sidebar({ view, onChange }: Props) {
   return (
     <aside className="hidden w-[212px] shrink-0 flex-col gap-1 border-r border-line bg-sidebar px-3 py-4 md:flex">
       <div className="mb-4 flex items-center gap-2.5 px-2">
-        <BrandMark size={36} className="shrink-0 shadow-sm" />
+        {/* 礼物版：品牌位置换成她的专属小鱼符号 */}
+        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[11px] bg-gradient-to-br from-amber-100 to-orange-200 text-[#a5623f] shadow-sm ring-1 ring-black/5 dark:from-orange-900/50 dark:to-amber-900/40 dark:text-orange-200">
+          <FishSymbol size={26} weight={4.6} />
+        </div>
         <div className="leading-tight">
           <p className="text-sm font-bold tracking-tight text-ink">FocusDay</p>
-          <p className="text-[11px] text-muted">专注 · 待办 · 倒数</p>
+          <p className="text-[11px] text-muted">刘子瑜 · 专属版</p>
         </div>
       </div>
 

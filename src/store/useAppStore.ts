@@ -26,12 +26,25 @@ import {
   uid,
 } from "./defaults";
 import { broadcastState, loadState, onRemoteState, saveState } from "./persist";
-import { durationFor, initialSeconds, minutesKeyFor, roundMinutes } from "../lib/timer";
+import { durationFor, initialSeconds, minutesKeyFor } from "../lib/timer";
 import { activePresetId, defaultPresetValues, rememberPresetEdit } from "../lib/timerPresets";
 import { todayISO } from "../lib/date";
 import { ensureNotificationPermission, notify, playChime } from "../lib/notify";
 import { applyAccent, applyTheme } from "../lib/theme";
 import { setWidgetVisible as applyWidgetVisible, watchWidgetVisibility } from "../lib/widget";
+import {
+  addFocusMinutesToTodo,
+  completeSessionTransition,
+  finishStopwatchTransition,
+  incrementCompletedForTodo,
+  transitionPause,
+  transitionReset,
+  transitionSetMode,
+  transitionSetTiming,
+  transitionSkip,
+  transitionStart,
+  updateFocusByDay,
+} from "./timerEngine";
 
 export interface NewCountdown {
   title: string;
@@ -416,172 +429,56 @@ export const useAppStore = create<Store>((set, get) => ({
 
   start: () => {
     const { timer, settings } = get();
-    if (timer.timing === "stopwatch" && timer.mode === "work") {
-      const elapsed = Math.max(0, timer.remaining);
-      set({
-        timer: {
-          ...timer,
-          running: true,
-          endAt: null,
-          startedAt: Date.now() - elapsed * 1000,
-          remaining: elapsed,
-        },
-      });
-      return;
-    }
-    const fresh = timer.remaining <= 0;
-    const remaining = fresh ? initialSeconds(timer.mode, settings, timer.timing) : timer.remaining;
-    const duration = fresh || timer.duration <= 0 ? remaining : timer.duration;
-    if (!Number.isFinite(remaining) || !Number.isFinite(duration) || remaining <= 0 || duration <= 0) return;
-    set({
-      timer: {
-        ...timer,
-        running: true,
-        remaining,
-        duration,
-        startedAt: null,
-        endAt: Date.now() + remaining * 1000,
-      },
-    });
+    set({ timer: transitionStart(timer, settings) });
   },
 
   pause: () => {
     const { timer } = get();
-    if (!timer.running) return;
-    if (timer.timing === "stopwatch" && timer.mode === "work") {
-      // Keep fractional seconds so repeated pauses cannot accumulate drift.
-      const elapsed = timer.startedAt
-        ? Math.max(0, (Date.now() - timer.startedAt) / 1000)
-        : Math.max(0, timer.remaining);
-      set({
-        timer: { ...timer, running: false, endAt: null, startedAt: null, remaining: elapsed },
-      });
-      return;
-    }
-    // Keeping the fraction also prevents a pause in the last second from
-    // rounding the round down to zero (which would restart the whole preset).
-    const remaining = timer.endAt
-      ? Math.max(0, (timer.endAt - Date.now()) / 1000)
-      : timer.remaining;
-    set({ timer: { ...timer, running: false, endAt: null, remaining } });
+    set({ timer: transitionPause(timer) });
   },
 
   toggleRun: () => (get().timer.running ? get().pause() : get().start()),
 
   resetTimer: () => {
     const { timer, settings } = get();
-    const remaining = initialSeconds(timer.mode, settings, timer.timing);
-    set({
-      timer: {
-        ...timer,
-        running: false,
-        endAt: null,
-        startedAt: null,
-        remaining,
-        duration: remaining,
-        round: 0,
-      },
-    });
+    set({ timer: transitionReset(timer, settings) });
   },
 
   skip: () => {
     const { timer, settings } = get();
-    const nextMode: TimerMode = timer.mode === "work" ? "short" : "work";
-    const remaining = initialSeconds(nextMode, settings, timer.timing);
-    set({
-      timer: {
-        ...timer,
-        mode: nextMode,
-        running: false,
-        endAt: null,
-        startedAt: null,
-        remaining,
-        duration: remaining,
-      },
-    });
+    set({ timer: transitionSkip(timer, settings) });
   },
 
   setMode: (mode) => {
     const { timer, settings } = get();
-    const remaining = initialSeconds(mode, settings, timer.timing);
-    set({
-      timer: {
-        ...timer,
-        mode,
-        running: false,
-        endAt: null,
-        startedAt: null,
-        remaining,
-        duration: remaining,
-      },
-    });
+    set({ timer: transitionSetMode(mode)(timer, settings) });
   },
 
   setTiming: (timing) => {
     const { timer, settings } = get();
-    if (timer.running) return;
-    const remaining = initialSeconds(timer.mode, settings, timing);
-    set({
-      timer: {
-        ...timer,
-        timing,
-        running: false,
-        endAt: null,
-        startedAt: null,
-        remaining,
-        duration: remaining,
-      },
-    });
+    set({ timer: transitionSetTiming(timing)(timer, settings) });
   },
 
   finishStopwatch: () => {
     const { timer, settings, todos, focusByDay } = get();
-    if (timer.timing !== "stopwatch" || timer.mode !== "work") return;
-    const seconds =
-      timer.running && timer.startedAt
-        ? Math.max(0, Math.floor((Date.now() - timer.startedAt) / 1000))
-        : Math.max(0, timer.remaining);
-    const minutes = seconds < 60 ? 0 : Math.round(seconds / 60);
+    const result = finishStopwatchTransition(timer, settings);
+    if (!result) return;
+
     const activeId = timer.activeTodoId;
+    const nextTodos = addFocusMinutesToTodo(todos, activeId, result.minutes);
+    const nextFocusByDay = updateFocusByDay(focusByDay, result.minutes);
 
-    const nextTodos =
-      minutes > 0 && activeId
-        ? todos.map((t) =>
-            t.id === activeId ? { ...t, focusMinutes: t.focusMinutes + minutes } : t,
-          )
-        : todos;
-
-    let nextFocusByDay = focusByDay;
-    if (minutes > 0) {
-      const key = todayISO();
-      const previous = focusByDay[key] ?? { minutes: 0, count: 0 };
-      nextFocusByDay = {
-        ...focusByDay,
-        [key]: { minutes: previous.minutes + minutes, count: previous.count },
-      };
-    }
-
-    const nextMode: TimerMode = "short";
-    const nextRemaining = durationFor(nextMode, settings);
     set({
       todos: nextTodos,
       focusByDay: nextFocusByDay,
-      timer: {
-        ...timer,
-        mode: nextMode,
-        running: false,
-        endAt: null,
-        startedAt: null,
-        remaining: nextRemaining,
-        duration: nextRemaining,
-      },
+      timer: result.nextTimer,
     });
 
-    if (minutes > 0) {
+    if (result.minutes > 0) {
       if (settings.sound) playChime();
       if (settings.notify) {
         void notify(
-          `正计时结束 · 已记录 ${minutes} 分钟专注`,
+          `正计时结束 · 已记录 ${result.minutes} 分钟专注`,
           "起身活动一下，休息也是生产力。",
         );
       }
@@ -591,64 +488,25 @@ export const useAppStore = create<Store>((set, get) => ({
   completeSession: () => {
     const { timer, settings, todos, focusByDay } = get();
     const finished = timer.mode;
-    const workedMinutes = finished === "work" ? roundMinutes(timer) : 0;
-    if (finished === "work" && timer.timing === "countdown" && workedMinutes <= 0) {
-      const safeDuration = initialSeconds(timer.mode, settings, timer.timing);
-      set({
-        timer: { ...timer, running: false, endAt: null, startedAt: null, remaining: safeDuration, duration: safeDuration },
-      });
-      return;
-    }
-    const every = Math.max(1, settings.longEvery);
-    const nextRound = finished === "work" ? timer.round + 1 : timer.round;
-    const nextMode: TimerMode =
-      finished === "work" ? (nextRound % every === 0 ? "long" : "short") : "work";
-    const nextDuration = initialSeconds(nextMode, settings, timer.timing);
-    const autoStart =
-      settings.autoStart && nextDuration > 0 && !(timer.timing === "stopwatch" && nextMode === "work");
-    // Credit the length this round actually ran, not whatever the preset says
-    // now — a mid-round preset change must not rewrite finished sessions.
-    const activeId = timer.activeTodoId;
-    const nextTodos =
-      finished === "work" && workedMinutes > 0 && activeId
-        ? todos.map((t) =>
-            t.id === activeId
-              ? { ...t, completed: t.completed + 1, focusMinutes: t.focusMinutes + workedMinutes }
-              : t,
-          )
-        : todos;
+    const result = completeSessionTransition(timer, settings);
+    const workedMinutes = result.workedMinutes;
 
-    // Record the finished focus session into the daily history (used by stats).
-    let nextFocusByDay = focusByDay;
+    let nextTodos = todos;
     if (finished === "work" && workedMinutes > 0) {
-      const key = todayISO();
-      const previous = focusByDay[key] ?? { minutes: 0, count: 0 };
-      nextFocusByDay = {
-        ...focusByDay,
-        [key]: {
-          minutes: previous.minutes + workedMinutes,
-          count: previous.count + 1,
-        },
-      };
+      const activeId = timer.activeTodoId;
+      nextTodos = addFocusMinutesToTodo(todos, activeId, workedMinutes);
+      nextTodos = incrementCompletedForTodo(nextTodos, activeId);
     }
+
+    const nextFocusByDay =
+      finished === "work" ? updateFocusByDay(focusByDay, workedMinutes) : focusByDay;
 
     set({
       todos: nextTodos,
       focusByDay: nextFocusByDay,
-      timer: {
-        ...timer,
-        mode: nextMode,
-        round: finished === "work" ? nextRound % every : timer.round,
-        running: autoStart,
-        endAt: autoStart ? Date.now() + nextDuration * 1000 : null,
-        startedAt: null,
-        remaining: nextDuration,
-        duration: nextDuration,
-      },
+      timer: result.nextTimer,
     });
 
-    // "专注时免打扰" 静默 FocusDay 自身在专注时段发出的提醒（提示音与系统通知）；
-    // 休息结束的提醒不属于专注时段，因此不受影响。
     const silent = settings.focusDnd && finished === "work";
     if (settings.sound && !silent) playChime();
     if (settings.notify && !silent) {

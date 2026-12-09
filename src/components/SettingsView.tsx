@@ -750,7 +750,7 @@ export default function SettingsView() {
       </Section>
 
       <Section icon={<Download size={16} />} title="更新">
-        <Row label="检查更新" hint="在 GitHub 查看礼物版（FocusDay Gift）的最新安装包">
+        <Row label="检查更新" hint="打开的是原版 FocusDay 的发布页；礼物版不随原版更新">
           <button
             type="button"
             onClick={() => void openReleasePage()}

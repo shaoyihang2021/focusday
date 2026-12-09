@@ -9,8 +9,14 @@ dist-ssr
 src-tauri/target
 src-tauri/gen
 
-# downloaded release installers
-releases/
+# downloaded release artifacts; keep installers visible in the file manager
+# but never commit the binaries themselves
+releases/*
+!releases/*/
+releases/*/*
+!releases/*/*.exe
+!releases/*/*.msi
+!releases/*/*.apk
 
 # logs & misc
 *.log

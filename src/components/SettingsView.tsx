@@ -37,6 +37,8 @@ import { isDesktopRuntime, isMobileOS, isTauri } from "../lib/env";
 import { formatDate, todayISO } from "../lib/date";
 import type { Accent, NoiseType, WidgetSize, WidgetSkin } from "../types";
 
+declare const __APP_VERSION__: string;
+
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
     <Card className="fd-pop p-5">
@@ -688,7 +690,7 @@ export default function SettingsView() {
           </button>
         </Row>
         <Row label="版本" hint="安装包会发布在 Releases 页面">
-          <span className="text-xs font-semibold tabular-nums text-muted">v0.18.1</span>
+          <span className="text-xs font-semibold tabular-nums text-muted">v{__APP_VERSION__}</span>
         </Row>
       </Section>
 
@@ -701,7 +703,7 @@ export default function SettingsView() {
       ) : null}
 
       <p className="text-center text-[11px] text-muted">
-        FocusDay v0.18.1 · 番茄工作法 + 待办清单 + 倒数日 · {formatDate(todayISO())}
+        FocusDay v{__APP_VERSION__} · 番茄工作法 + 待办清单 + 倒数日 · {formatDate(todayISO())}
       </p>
 
       <ConfirmDialog

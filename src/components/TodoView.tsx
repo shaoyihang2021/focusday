@@ -40,7 +40,7 @@ const priorityTone = (p: Todo["priority"]) =>
   p === 2
     ? "text-rose-500 bg-rose-500/10"
     : p === 1
-      ? "text-amber-500 bg-amber-500/10"
+      ? "text-orange-500 bg-orange-500/10"
       : "text-slate-400 bg-slate-400/10";
 
 /** Small coloured label chip used in the list and the filter row. */

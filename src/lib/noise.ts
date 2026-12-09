@@ -241,3 +241,24 @@ export function syncNoise(
     start(type);
   }
 }
+
+/** Tears down the entire audio graph and closes the context. Safe to call
+ *  repeatedly; called on app shutdown or when noise is permanently off. */
+export async function disposeNoise(): Promise<void> {
+  if (current) {
+    release(current, true);
+    current = null;
+  }
+  if (ctx) {
+    try {
+      await ctx.close();
+    } catch {
+      /* already closed */
+    }
+    ctx = null;
+    master = null;
+    highPass = null;
+    lowShelf = null;
+    lowPass = null;
+  }
+}

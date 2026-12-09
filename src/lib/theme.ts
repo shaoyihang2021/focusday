@@ -1,6 +1,31 @@
 import type { Accent, ThemeMode } from "../types";
 import { isTauri } from "./env";
 
+const THEME_KEY = "fd-theme";
+const ACCENT_KEY = "fd-accent";
+
+/** Reads the last theme choice before React hydrates the app. */
+export function readThemeFromStorage(): ThemeMode | null {
+  try {
+    const raw = localStorage.getItem(THEME_KEY);
+    if (raw === "light" || raw === "dark" || raw === "system") return raw;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/** Reads the last accent choice before React hydrates the app. */
+export function readAccentFromStorage(): Accent | null {
+  try {
+    const raw = localStorage.getItem(ACCENT_KEY) as Accent | null;
+    if (raw && ["tomato", "ocean", "violet", "forest", "orange"].includes(raw)) return raw;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
 export function resolveDark(mode: ThemeMode): boolean {
   const prefersDark =
     typeof window !== "undefined" &&
@@ -30,7 +55,7 @@ export function applyTheme(mode: ThemeMode): void {
   document.documentElement.classList.toggle("dark", dark);
   void applyWindowTheme(mode);
   try {
-    localStorage.setItem("fd-theme", mode);
+    localStorage.setItem(THEME_KEY, mode);
   } catch {
     /* ignore */
   }
@@ -40,7 +65,7 @@ export function applyTheme(mode: ThemeMode): void {
 export function applyAccent(accent: Accent): void {
   document.documentElement.dataset.accent = accent;
   try {
-    localStorage.setItem("fd-accent", accent);
+    localStorage.setItem(ACCENT_KEY, accent);
   } catch {
     /* ignore */
   }

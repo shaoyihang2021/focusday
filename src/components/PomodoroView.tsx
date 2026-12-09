@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BellOff, Check, ChevronDown, ListTodo, Pause, Play, RotateCcw, SkipForward, Target } from "lucide-react";
 import { useAppStore } from "../store/useAppStore";
 import { useNow } from "../hooks/useNow";
@@ -85,6 +85,66 @@ export default function PomodoroView() {
 
   const [pendingMode, setPendingMode] = useState<TimerMode | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [focusIndex, setFocusIndex] = useState(0);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const pickerRef = useRef<HTMLDivElement>(null);
+
+  const pickerItems = ["不关联任务", ...openTodos.map((t) => t.title)];
+
+  // Close on Escape or outside click; support ArrowUp/Down navigation.
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setPickerOpen(false);
+        triggerRef.current?.focus();
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setFocusIndex((i) => (i + 1) % pickerItems.length);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setFocusIndex((i) => (i - 1 + pickerItems.length) % pickerItems.length);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        // Execute the focused option.
+        if (focusIndex === 0) {
+          setActiveTodo(null);
+        } else {
+          const target = openTodos[focusIndex - 1];
+          if (target) setActiveTodo(target.id);
+        }
+        setPickerOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    const onDocClick = (e: MouseEvent) => {
+      if (
+        pickerRef.current &&
+        !pickerRef.current.contains(e.target as Node) &&
+        triggerRef.current &&
+        !triggerRef.current.contains(e.target as Node)
+      ) {
+        setPickerOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDocClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDocClick);
+    };
+  }, [pickerOpen, focusIndex, openTodos, pickerItems.length, setActiveTodo]);
+
+  // Reset focus index each time the picker opens.
+  useEffect(() => {
+    if (pickerOpen) {
+      const current = timer.activeTodoId
+        ? openTodos.findIndex((t) => t.id === timer.activeTodoId)
+        : -1;
+      setFocusIndex(current >= 0 ? current + 1 : 0);
+    }
+  }, [pickerOpen, timer.activeTodoId, openTodos]);
 
   // Switching modes rebuilds the clock from scratch, so a round that is running
   // or has already used time must be confirmed first. The switch itself waits
@@ -305,8 +365,11 @@ export default function PomodoroView() {
             <>
               <div>
                 <button
+                  ref={triggerRef}
                   type="button"
-                  onClick={() => setPickerOpen((v) => !v)}
+                  onClick={() => {
+                    setPickerOpen((v) => !v);
+                  }}
                   aria-haspopup="listbox"
                   aria-expanded={pickerOpen}
                   className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-solid py-2.5 pl-3.5 pr-4 text-sm text-ink outline-none transition-colors hover:border-brand/60 focus:border-brand"
@@ -323,19 +386,29 @@ export default function PomodoroView() {
                   />
                 </button>
                 {pickerOpen ? (
-                  <div className="mt-2 overflow-hidden rounded-xl border border-line bg-card shadow-lg">
-                    <ul role="listbox" className="max-h-56 divide-y divide-line overflow-y-auto py-1">
+                  <div
+                    ref={pickerRef}
+                    className="mt-2 overflow-hidden rounded-xl border border-line bg-card shadow-lg"
+                  >
+                    <ul
+                      role="listbox"
+                      aria-activedescendant={`fd-pick-${focusIndex}`}
+                      className="max-h-56 divide-y divide-line overflow-y-auto py-1"
+                    >
                       <li>
                         <button
+                          id="fd-pick-0"
                           type="button"
                           role="option"
                           aria-selected={!timer.activeTodoId}
                           onClick={() => {
                             setActiveTodo(null);
                             setPickerOpen(false);
+                            triggerRef.current?.focus();
                           }}
                           className={cn(
-                            "flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-sm transition-colors hover:bg-solid",
+                            "flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-sm transition-colors",
+                            focusIndex === 0 && "bg-solid",
                             !timer.activeTodoId ? "text-brand" : "text-ink",
                           )}
                         >
@@ -343,28 +416,34 @@ export default function PomodoroView() {
                           {!timer.activeTodoId ? <Check size={14} className="shrink-0" /> : null}
                         </button>
                       </li>
-                      {openTodos.map((t) => (
-                        <li key={t.id}>
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={t.id === timer.activeTodoId}
-                            onClick={() => {
-                              setActiveTodo(t.id);
-                              setPickerOpen(false);
-                            }}
-                            className={cn(
-                              "flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-sm transition-colors hover:bg-solid",
-                              t.id === timer.activeTodoId ? "text-brand" : "text-ink",
-                            )}
-                          >
-                            <span className="truncate">{t.title}</span>
-                            {t.id === timer.activeTodoId ? (
-                              <Check size={14} className="shrink-0" />
-                            ) : null}
-                          </button>
-                        </li>
-                      ))}
+                      {openTodos.map((t, idx) => {
+                        const i = idx + 1;
+                        return (
+                          <li key={t.id}>
+                            <button
+                              id={`fd-pick-${i}`}
+                              type="button"
+                              role="option"
+                              aria-selected={t.id === timer.activeTodoId}
+                              onClick={() => {
+                                setActiveTodo(t.id);
+                                setPickerOpen(false);
+                                triggerRef.current?.focus();
+                              }}
+                              className={cn(
+                                "flex w-full items-center justify-between gap-2 px-3.5 py-2 text-left text-sm transition-colors",
+                                focusIndex === i && "bg-solid",
+                                t.id === timer.activeTodoId ? "text-brand" : "text-ink",
+                              )}
+                            >
+                              <span className="truncate">{t.title}</span>
+                              {t.id === timer.activeTodoId ? (
+                                <Check size={14} className="shrink-0" />
+                              ) : null}
+                            </button>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 ) : null}

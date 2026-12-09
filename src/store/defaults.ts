@@ -26,8 +26,6 @@ import { MINUTES_RANGE } from "../lib/timer";
 import { daysInMonth } from "../lib/date";
 import { lunarToSolar } from "../lib/lunar";
 
-export const THEME_STORAGE_KEY = "fd-theme";
-
 export const defaultSettings: Settings = {
   workMin: 25,
   shortMin: 5,

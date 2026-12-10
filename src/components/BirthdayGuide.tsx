@@ -7,7 +7,7 @@ import { FishSymbol } from "./FishSymbol";
 import { GIFT_NAME, BIRTH_MONTH, BIRTH_DAY, hasReachedAdult } from "../lib/gift";
 
 /** 引导内容版本：改过引导就 +1，老用户升级后会再看一次新版。 */
-export const GUIDE_VERSION = 2;
+export const GUIDE_VERSION = 3;
 
 const FEATURES = [
   { icon: Target, title: "专注番茄钟", desc: "25 分钟高质量专注，让每一刻都有分量" },

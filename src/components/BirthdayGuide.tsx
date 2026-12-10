@@ -237,7 +237,7 @@ export function BirthdayGuide() {
               )}
             >
               收下祝福
-              <FishSymbol size={14} />
+              <FishSymbol size={14} color="#ffffff" />
             </button>
           )}
         </div>

@@ -8,8 +8,8 @@ export type TimerTiming = "countdown" | "stopwatch";
 /** Preset sizes for the detached desktop widget window. */
 export type WidgetSize = "small" | "medium" | "large";
 
-/** Accent colour scheme applied across the whole UI. */
-export type Accent = "tomato" | "ocean" | "violet" | "forest" | "orange";
+/** Accent colour scheme applied across the whole UI; `custom` uses `customAccent`. */
+export type Accent = "tomato" | "ocean" | "violet" | "forest" | "orange" | "custom";
 
 /** Appearance variants for the detached desktop widget. */
 export type WidgetSkin = "glass" | "solid" | "outline" | "ghost";
@@ -183,6 +183,8 @@ export interface Settings {
   closeToTray: boolean;
   theme: ThemeMode;
   accent: Accent;
+  /** Hand-picked accent colour (`#rrggbb`) used when `accent` is `custom`. */
+  customAccent: string | null;
 }
 
 export interface TimerState {

@@ -1,4 +1,5 @@
 import type { Accent, ThemeMode } from "../types";
+import { brandPalette } from "./color";
 import { isTauri } from "./env";
 
 // Theme / accent live in `settings` (persisted by the store) as the source of
@@ -7,6 +8,17 @@ import { isTauri } from "./env";
 // both writes here — nothing else should touch these keys directly.
 const THEME_KEY = "fd-theme";
 const ACCENT_KEY = "fd-accent";
+/** Derived brand tokens of the free-form accent, mirrored for the first paint. */
+const ACCENT_VARS_KEY = "fd-accent-vars";
+
+const CUSTOM_VAR_NAMES = [
+  "--fd-custom-brand",
+  "--fd-custom-brand-deep",
+  "--fd-custom-brand-soft",
+  "--fd-custom-brand-dark",
+  "--fd-custom-brand-deep-dark",
+  "--fd-custom-brand-soft-dark",
+] as const;
 
 /** Reads the last theme choice before React hydrates the app. */
 export function readThemeFromStorage(): ThemeMode | null {
@@ -23,7 +35,7 @@ export function readThemeFromStorage(): ThemeMode | null {
 export function readAccentFromStorage(): Accent | null {
   try {
     const raw = localStorage.getItem(ACCENT_KEY) as Accent | null;
-    if (raw && ["tomato", "ocean", "violet", "forest", "orange"].includes(raw)) return raw;
+    if (raw && ["tomato", "ocean", "violet", "forest", "orange", "custom"].includes(raw)) return raw;
   } catch {
     /* ignore */
   }
@@ -65,11 +77,40 @@ export function applyTheme(mode: ThemeMode): void {
   }
 }
 
-/** Switches the accent scheme by setting `data-accent` on <html>. */
-export function applyAccent(accent: Accent): void {
-  document.documentElement.dataset.accent = accent;
+/**
+ * Switches the accent scheme by setting `data-accent` on <html>. For the
+ * free-form `custom` accent the six derived brand tokens are written inline,
+ * which lets index.css pick the light or dark set via the `.dark` class without
+ * re-deriving on every theme toggle.
+ */
+export function applyAccent(accent: Accent, customAccent: string | null = null): void {
+  const root = document.documentElement;
+  const palette = accent === "custom" && customAccent ? brandPalette(customAccent) : null;
+  // A custom accent without a usable colour would leave the tokens undefined,
+  // so fall back to the default scheme instead of rendering transparent brand
+  // surfaces.
+  const effective: Accent = accent === "custom" && !palette ? "tomato" : accent;
+  root.dataset.accent = effective;
+
+  const values: Record<string, string> = palette
+    ? {
+        "--fd-custom-brand": palette.light.brand,
+        "--fd-custom-brand-deep": palette.light.deep,
+        "--fd-custom-brand-soft": palette.light.soft,
+        "--fd-custom-brand-dark": palette.dark.brand,
+        "--fd-custom-brand-deep-dark": palette.dark.deep,
+        "--fd-custom-brand-soft-dark": palette.dark.soft,
+      }
+    : {};
+  for (const name of CUSTOM_VAR_NAMES) {
+    const value = values[name];
+    if (value) root.style.setProperty(name, value);
+    else root.style.removeProperty(name);
+  }
+
   try {
-    localStorage.setItem(ACCENT_KEY, accent);
+    localStorage.setItem(ACCENT_KEY, effective);
+    localStorage.setItem(ACCENT_VARS_KEY, JSON.stringify(values));
   } catch {
     /* ignore */
   }

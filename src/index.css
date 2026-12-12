@@ -126,6 +126,20 @@
   --fd-brand-soft: rgba(255, 138, 31, 0.18);
 }
 
+/* Free-form accent. `applyAccent` writes the six derived brand values inline on
+   <html>; this rule only wires them into the tokens and lets the `.dark` class
+   choose the dark set without re-deriving anything in JS. */
+:root[data-accent="custom"] {
+  --fd-brand: var(--fd-custom-brand);
+  --fd-brand-deep: var(--fd-custom-brand-deep);
+  --fd-brand-soft: var(--fd-custom-brand-soft);
+}
+.dark[data-accent="custom"] {
+  --fd-brand: var(--fd-custom-brand-dark);
+  --fd-brand-deep: var(--fd-custom-brand-deep-dark);
+  --fd-brand-soft: var(--fd-custom-brand-soft-dark);
+}
+
 html,
 body,
 #root {

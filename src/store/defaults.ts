@@ -25,6 +25,7 @@ import { TIMER_PRESETS, defaultPresetValues } from "../lib/timerPresets";
 import { MINUTES_RANGE } from "../lib/timer";
 import { daysInMonth } from "../lib/date";
 import { lunarToSolar } from "../lib/lunar";
+import { normalizeHex } from "../lib/color";
 
 export const defaultSettings: Settings = {
   workMin: 25,
@@ -58,9 +59,10 @@ export const defaultSettings: Settings = {
   closeToTray: true,
   theme: "system",
   accent: "tomato",
+  customAccent: null,
 };
 
-export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange"];
+export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange", "custom"];
 
 export const WIDGET_SKINS = ["glass", "solid", "outline", "ghost"] as const;
 export const NOISE_TYPES = ["off", "white", "pink", "brown", "rain", "cafe"] as const;
@@ -350,6 +352,17 @@ export function sanitizeState(input: unknown): AppState {
 
   const focusByDay = sanitizeFocusByDay(raw.focusByDay);
 
+  // A free-form accent only makes sense together with a parseable colour; every
+  // other combination falls back to a built-in scheme so the tokens stay valid.
+  const customAccent =
+    typeof settings.customAccent === "string" ? normalizeHex(settings.customAccent) : null;
+  const accent: Accent =
+    settings.accent === "custom" && customAccent
+      ? "custom"
+      : ACCENTS.includes(settings.accent as Accent) && settings.accent !== "custom"
+        ? (settings.accent as Accent)
+        : defaultSettings.accent;
+
   // v0.3 and earlier only tracked a per-day counter in the timer state; fold it
   // into the new history so the numbers stay consistent after upgrading.
   const legacyToday = asNumber((timer as { today?: unknown }).today, 0);
@@ -453,9 +466,8 @@ export function sanitizeState(input: unknown): AppState {
       hotkey: typeof settings.hotkey === "string" ? settings.hotkey : defaultSettings.hotkey,
       autoLaunch: asBool(settings.autoLaunch, defaultSettings.autoLaunch),
       closeToTray: asBool(settings.closeToTray, defaultSettings.closeToTray),
-      accent: ACCENTS.includes(settings.accent as Accent)
-        ? (settings.accent as Accent)
-        : defaultSettings.accent,
+      accent,
+      customAccent,
       theme:
         settings.theme === "light" || settings.theme === "dark" || settings.theme === "system"
           ? settings.theme

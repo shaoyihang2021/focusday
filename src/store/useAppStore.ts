@@ -192,7 +192,7 @@ export const useAppStore = create<Store>((set, get) => ({
       focusByDay: next.focusByDay,
     });
     applyTheme(next.settings.theme);
-    applyAccent(next.settings.accent);
+    applyAccent(next.settings.accent, next.settings.customAccent);
   },
 
   addTodo: (title, estimate, priority, tagIds = [], repeat = "none") => {
@@ -300,7 +300,7 @@ export const useAppStore = create<Store>((set, get) => ({
     );
     set({ settings: nextSettings, timer: nextTimer });
     applyTheme(nextSettings.theme);
-    applyAccent(nextSettings.accent);
+    applyAccent(nextSettings.accent, nextSettings.customAccent);
     if (shouldRequestNotifyPerm) void ensureNotificationPermission();
   },
 
@@ -429,7 +429,7 @@ export const useAppStore = create<Store>((set, get) => ({
       focusByDay: {},
     });
     applyTheme(defaultSettings.theme);
-    applyAccent(defaultSettings.accent);
+    applyAccent(defaultSettings.accent, defaultSettings.customAccent);
   },
 }));
 

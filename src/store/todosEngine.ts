@@ -177,7 +177,12 @@ export function updateCountdownInList(
   id: string,
   patch: Partial<Omit<Countdown, "id">>,
 ): Countdown[] {
-  return countdowns.map((c) => (c.id === id ? { ...c, ...patch } : c));
+  return countdowns.map((c) => {
+    if (c.id !== id) return c;
+    const next = { ...c, ...patch };
+    if (patch.note !== undefined) next.note = patch.note.trim() || undefined;
+    return next;
+  });
 }
 
 export function removeCountdownFromList(countdowns: Countdown[], id: string): Countdown[] {

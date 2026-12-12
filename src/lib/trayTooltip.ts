@@ -7,8 +7,8 @@ let lastAccentKey = "";
 let lastAccentColor = "#007aff";
 
 /** Reads the accent from the theme once per accent / light-dark switch. */
-const accentColor = (accent: string, dark: boolean): string => {
-  const key = `${accent}|${dark}`;
+const accentColor = (accent: string, custom: string | null, dark: boolean): string => {
+  const key = `${accent}|${custom ?? ""}|${dark}`;
   if (key === lastAccentKey) return lastAccentColor;
   lastAccentKey = key;
   lastAccentColor =
@@ -35,7 +35,11 @@ export function startTraySync(): () => void {
     const now = Date.now();
     const seconds = displaySeconds(timer, now);
     const progress = timerProgress(timer, settings, now);
-    const color = accentColor(settings.accent, document.documentElement.classList.contains("dark"));
+    const color = accentColor(
+      settings.accent,
+      settings.customAccent,
+      document.documentElement.classList.contains("dark"),
+    );
     const label =
       timer.mode === "work" && timer.timing === "stopwatch" ? "正计时" : modeLabel(timer.mode);
     const today = todayStat(focusByDay);

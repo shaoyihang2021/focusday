@@ -12,7 +12,18 @@
           var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           var dark = mode === "dark" || (mode === "system" && prefersDark);
           document.documentElement.classList.toggle("dark", dark);
-          document.documentElement.dataset.accent = localStorage.getItem("fd-accent") || "tomato";
+          var accent = localStorage.getItem("fd-accent") || "tomato";
+          document.documentElement.dataset.accent = accent;
+          // The free-form accent stores its derived brand tokens so the first
+          // paint already uses the picked colour instead of flashing blue.
+          if (accent === "custom") {
+            var vars = JSON.parse(localStorage.getItem("fd-accent-vars") || "{}");
+            for (var name in vars) {
+              if (name.indexOf("--fd-custom-") === 0) {
+                document.documentElement.style.setProperty(name, vars[name]);
+              }
+            }
+          }
         } catch (e) {}
       })();
     </script>

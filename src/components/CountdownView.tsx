@@ -30,6 +30,7 @@ import {
 } from "../lib/countdown";
 import { Card, ConfirmDialog, EmptyState, Segmented } from "./ui";
 import { ColorSwatch } from "./ColorSwatch";
+import { CustomColorPicker } from "./ColorPicker";
 import DateWheel, { LunarDateWheel } from "./DateWheel";
 import { isDesktopRuntime } from "../lib/env";
 import { cn } from "../lib/cn";
@@ -68,6 +69,12 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (color: str
           onClick={() => onChange(color)}
         />
       ))}
+      <CustomColorPicker
+        value={value}
+        onChange={onChange}
+        selected={!COLORS.includes(value)}
+        label="自定义标记色"
+      />
     </div>
   );
 }

@@ -24,6 +24,7 @@ import { TIMER_PRESETS, activePresetId, presetHint } from "../lib/timerPresets";
 import { cn } from "../lib/cn";
 import { Card, ConfirmDialog, Segmented, Stepper, Toggle } from "./ui";
 import { ColorSwatch } from "./ColorSwatch";
+import { CustomColorPicker } from "./ColorPicker";
 import { ThemeToggle } from "./ThemeToggle";
 import ManualSection from "./ManualSection";
 import {
@@ -217,7 +218,7 @@ export default function SettingsView() {
         </Row>
         <Row
           label="主题配色"
-          hint={`统一改变按钮、进度环与选中态的强调色${ACCENT_NICKNAME[settings.accent] ? `（${ACCENT_NICKNAME[settings.accent]}）` : ""}`}
+          hint={`统一改变按钮、进度环与选中态的强调色${ACCENT_NICKNAME[settings.accent] ? `（${ACCENT_NICKNAME[settings.accent]}）` : ""}；彩虹圆点可无极自选`}
         >
           <div className="flex items-center gap-1.5">
             {ACCENT_SWATCH.map((accent) => (
@@ -230,6 +231,13 @@ export default function SettingsView() {
                 onClick={() => updateSettings({ accent: accent.value })}
               />
             ))}
+            <CustomColorPicker
+              value={settings.customAccent ?? "#ff8a1f"}
+              selected={settings.accent === "custom"}
+              size="md"
+              label="自定义强调色"
+              onChange={(hex) => updateSettings({ accent: "custom", customAccent: hex })}
+            />
           </div>
         </Row>
         <Row

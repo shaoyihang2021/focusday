@@ -108,6 +108,7 @@ function validateSettings(settings: JsonObject): void {
   optional(settings, "noise", (value) => ["off", "white", "pink", "brown", "rain", "cafe"].includes(value as string), "设置");
   optional(settings, "theme", (value) => ["light", "dark", "system"].includes(value as string), "设置");
   optional(settings, "accent", (value) => ACCENTS.includes(value as never), "设置");
+  optional(settings, "customAccent", isNullableString, "设置");
   if (settings.widgetShow !== undefined) {
     if (!isObject(settings.widgetShow)) invalid("设置的 widgetShow 必须是对象");
     for (const key of ["ring", "today", "countdown", "todo"]) {

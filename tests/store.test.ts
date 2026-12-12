@@ -7,7 +7,11 @@ import { durationFor } from "../src/lib/timer.ts";
 // The store applies theme / accent to the DOM when settings change; the test
 // runner has no document, so provide the minimal surface it touches.
 (globalThis as { document?: unknown }).document ??= {
-  documentElement: { classList: { toggle() {} }, dataset: {} },
+  documentElement: {
+    classList: { toggle() {} },
+    dataset: {},
+    style: { setProperty() {}, removeProperty() {} },
+  },
 };
 
 function resetStore(settingsPatch = {}, timerPatch = {}) {

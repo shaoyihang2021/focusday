@@ -69,7 +69,7 @@ export const defaultSettings: Settings = {
 
 export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange", "custom"];
 
-export const GIFT_THEMES: GiftTheme[] = ["none", "birthday", "jade"];
+export const GIFT_THEMES: GiftTheme[] = ["none", "jade"];
 
 export const WIDGET_SKINS = ["glass", "solid", "outline", "ghost"] as const;
 export const NOISE_TYPES = ["off", "white", "pink", "brown", "rain", "cafe"] as const;

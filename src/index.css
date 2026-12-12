@@ -141,18 +141,9 @@
 }
 
 /* ---------------------------------------------------------------------------
-   礼物版主题（无 / 生日 / 瑜白）。生日主题把边框染暖、卡片提亮；
-   瑜白主题把面板换成半透明的玉石，背景由 .fd-jade-surface 提供。
+   礼物版主题（无 / 瑜白）。瑜白主题把面板换成半透明的玉石，
+   背景由 .fd-jade-surface 提供。
    --------------------------------------------------------------------------- */
-
-:root[data-gift-theme="birthday"] {
-  --fd-card: rgba(255, 253, 250, 0.94);
-  --fd-line: rgba(228, 164, 136, 0.3);
-}
-.dark[data-gift-theme="birthday"] {
-  --fd-card: rgba(44, 30, 26, 0.86);
-  --fd-line: rgba(255, 170, 130, 0.24);
-}
 
 :root[data-gift-theme="jade"] {
   --fd-canvas: #eaf3ec;
@@ -204,20 +195,6 @@
 }
 .dark .fd-jade-veil {
   opacity: 0.35;
-}
-
-/* 生日主题的彩色纸屑：细碎圆点，密度不高，不抢正文。 */
-.fd-birthday-confetti {
-  background-image:
-    radial-gradient(circle at 12% 24%, rgba(255, 138, 31, 0.5) 0 3px, transparent 3.5px),
-    radial-gradient(circle at 32% 68%, rgba(255, 99, 132, 0.42) 0 2.5px, transparent 3px),
-    radial-gradient(circle at 56% 18%, rgba(255, 190, 77, 0.5) 0 2.5px, transparent 3px),
-    radial-gradient(circle at 74% 54%, rgba(120, 200, 170, 0.4) 0 2.5px, transparent 3px),
-    radial-gradient(circle at 88% 30%, rgba(255, 138, 31, 0.42) 0 3px, transparent 3.5px),
-    radial-gradient(circle at 46% 86%, rgba(255, 99, 132, 0.35) 0 2px, transparent 2.5px);
-  background-size: 420px 320px;
-  background-repeat: repeat;
-  opacity: 0.75;
 }
 
 html,

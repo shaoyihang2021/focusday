@@ -87,16 +87,14 @@ const ACCENT_NICKNAME: Partial<Record<Accent, string>> = {
   violet: "流紫",
 };
 
-/** 礼物版主题风格；生日当天会自动顶掉用户选择。 */
+/** 礼物版主题风格。 */
 const GIFT_THEMES: { value: GiftTheme; label: string }[] = [
   { value: "none", label: "无" },
-  { value: "birthday", label: "生日" },
   { value: "jade", label: "瑜白" },
 ];
 
 const GIFT_THEME_NICKNAME: Record<GiftTheme, string> = {
   none: "无",
-  birthday: "生日",
   jade: "瑜白",
 };
 
@@ -231,7 +229,7 @@ export default function SettingsView() {
         </Row>
         <Row
           label="主题风格"
-          hint={`生日点缀与玉石质感；生日当天自动使用生日主题（${GIFT_THEME_NICKNAME[settings.themeStyle]}）`}
+          hint={`主界面的材质与底色；未选择时使用瑜白（${GIFT_THEME_NICKNAME[settings.themeStyle]}）`}
         >
           <Segmented
             options={GIFT_THEMES}

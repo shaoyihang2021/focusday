@@ -11,8 +11,8 @@ export type WidgetSize = "small" | "medium" | "large";
 /** Accent colour scheme applied across the whole UI; `custom` uses `customAccent`. */
 export type Accent = "tomato" | "ocean" | "violet" | "forest" | "orange" | "custom";
 
-/** 礼物版主题风格：无 / 生日 / 瑜白。 */
-export type GiftTheme = "none" | "birthday" | "jade";
+/** 礼物版主题风格：无 / 瑜白。 */
+export type GiftTheme = "none" | "jade";
 
 /** Appearance variants for the detached desktop widget. */
 export type WidgetSkin = "glass" | "solid" | "outline" | "ghost";

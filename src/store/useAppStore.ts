@@ -66,7 +66,7 @@ import {
   computeResetPresets,
   computeUpdatedSettings,
 } from "./settingsEngine";
-import { GIFT_NAME, nextBirthdayISO, resolveGiftTheme } from "../lib/gift";
+import { GIFT_NAME, nextBirthdayISO } from "../lib/gift";
 
 export interface NewCountdown {
   title: string;
@@ -194,7 +194,7 @@ export const useAppStore = create<Store>((set, get) => ({
     });
     applyTheme(next.settings.theme);
     applyAccent(next.settings.accent, next.settings.customAccent);
-    applyGiftTheme(resolveGiftTheme(next.settings.themeStyle));
+    applyGiftTheme(next.settings.themeStyle);
   },
 
   addTodo: (title, estimate, priority, tagIds = [], repeat = "none") => {
@@ -303,7 +303,7 @@ export const useAppStore = create<Store>((set, get) => ({
     set({ settings: nextSettings, timer: nextTimer });
     applyTheme(nextSettings.theme);
     applyAccent(nextSettings.accent, nextSettings.customAccent);
-    applyGiftTheme(resolveGiftTheme(nextSettings.themeStyle));
+    applyGiftTheme(nextSettings.themeStyle);
     if (shouldRequestNotifyPerm) void ensureNotificationPermission();
   },
 
@@ -433,7 +433,7 @@ export const useAppStore = create<Store>((set, get) => ({
     });
     applyTheme(defaultSettings.theme);
     applyAccent(defaultSettings.accent, defaultSettings.customAccent);
-    applyGiftTheme(resolveGiftTheme(defaultSettings.themeStyle));
+    applyGiftTheme(defaultSettings.themeStyle);
   },
 }));
 

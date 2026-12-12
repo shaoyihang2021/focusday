@@ -33,6 +33,7 @@ import {
 } from "../lib/widget";
 import { exportBackup, importBackup } from "../lib/backup";
 import { pickWidgetBackground } from "../lib/widgetBackground";
+import { audioFileName, pickLocalAudio } from "../lib/noiseFile";
 import { openReleasePage } from "../lib/links";
 import { isDesktopRuntime, isMobileOS, isTauri } from "../lib/env";
 import { formatDate, todayISO } from "../lib/date";
@@ -87,12 +88,14 @@ const SKINS: { value: WidgetSkin; label: string }[] = [
 ];
 
 const NOISES: { value: NoiseType; label: string }[] = [
-  { value: "off", label: "关闭" },
-  { value: "white", label: "白噪音" },
-  { value: "pink", label: "粉红" },
-  { value: "brown", label: "棕" },
-  { value: "rain", label: "雨声" },
-  { value: "cafe", label: "咖啡厅" },
+  { value: "off", label: "无" },
+  { value: "light_rain", label: "小雨" },
+  { value: "medium_rain", label: "中雨" },
+  { value: "heavy_rain", label: "大雨" },
+  { value: "campfire", label: "篝火" },
+  { value: "forest", label: "森林" },
+  { value: "classroom", label: "教室" },
+  { value: "library", label: "图书馆" },
 ];
 
 const HOTKEYS: { value: string; label: string }[] = [
@@ -189,6 +192,21 @@ export default function SettingsView() {
     } catch (err) {
       setStatus(`设置背景图片失败：${err instanceof Error ? err.message : String(err)}`);
     }
+  };
+
+  const handlePickNoise = async () => {
+    try {
+      const path = await pickLocalAudio();
+      if (!path) return;
+      updateSettings({ noise: "custom", customNoise: path });
+      setStatus("已添加本地背景音频，计时开始时循环播放");
+    } catch (err) {
+      setStatus(`读取音频失败：${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const clearCustomNoise = () => {
+    updateSettings({ noise: "off", customNoise: null });
   };
 
   return (
@@ -363,15 +381,13 @@ export default function SettingsView() {
         ) : null}
       </Section>
 
-      <Section icon={<Waves size={16} />} title="白噪音">
+      <Section icon={<Waves size={16} />} title="背景音">
         <div className="py-3">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
             声音类型
           </p>
           <p className="mt-1 text-xs text-muted">
-            {settings.noise === "rain" || settings.noise === "cafe"
-              ? "计时开始时自动播放；雨声与咖啡厅为实时合成的近似音效，非实录"
-              : "计时开始时自动播放，暂停或结束时自动停止"}
+            计时开始时自动播放；内置音效均为实时合成，非实录
           </p>
           <div className="mt-2 rounded-2xl border border-line bg-solid p-1">
             <div className="grid grid-cols-3 gap-1">
@@ -390,9 +406,57 @@ export default function SettingsView() {
                   {opt.label}
                 </button>
               ))}
+              {settings.customNoise ? (
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ noise: "custom" })}
+                  className={cn(
+                    "rounded-full px-2 py-1.5 text-xs font-medium transition-colors",
+                    settings.noise === "custom"
+                      ? "bg-card text-brand shadow-sm"
+                      : "text-muted hover:text-ink",
+                  )}
+                >
+                  自定义
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
+        <Row
+          label="本地音频"
+          hint={settings.customNoise ? "计时开始时循环播放所选文件" : "选择设备上的音频文件作为背景音"}
+        >
+          {settings.customNoise ? (
+            <div className="flex max-w-[16rem] items-center gap-2">
+              <span className="truncate text-xs text-ink">
+                {audioFileName(settings.customNoise)}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handlePickNoise()}
+                className="rounded-lg border border-line bg-card px-2 py-1 text-[11px] font-medium text-muted transition-colors hover:text-ink"
+              >
+                更换
+              </button>
+              <button
+                type="button"
+                onClick={clearCustomNoise}
+                className="rounded-lg border border-line bg-card px-2 py-1 text-[11px] font-medium text-muted transition-colors hover:text-ink"
+              >
+                移除
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void handlePickNoise()}
+              className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:text-ink"
+            >
+              ＋ 从本地添加
+            </button>
+          )}
+        </Row>
         <Row label="音量" hint={`当前 ${Math.round(settings.noiseVolume * 100)}%`}>
           <input
             type="range"

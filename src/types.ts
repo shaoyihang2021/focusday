@@ -14,8 +14,17 @@ export type Accent = "tomato" | "ocean" | "violet" | "forest" | "orange" | "cust
 /** Appearance variants for the detached desktop widget. */
 export type WidgetSkin = "glass" | "solid" | "outline" | "ghost";
 
-/** Ambient noise played while the timer runs. */
-export type NoiseType = "off" | "white" | "pink" | "brown" | "rain" | "cafe";
+/** Ambient sound played while the timer runs. All built-ins are synthesised. */
+export type NoiseType =
+  | "off"
+  | "light_rain"
+  | "medium_rain"
+  | "heavy_rain"
+  | "campfire"
+  | "forest"
+  | "classroom"
+  | "library"
+  | "custom";
 
 /** How often a todo repeats after being completed. */
 export type RepeatMode = "none" | "daily";
@@ -160,8 +169,10 @@ export interface Settings {
   widgetLocked: boolean;
   /** Last known widget position, restored on next launch. */
   widgetPos: Point | null;
-  /** Ambient noise played while the timer runs. */
+  /** Ambient sound played while the timer runs. */
   noise: NoiseType;
+  /** Path to a user-picked local audio file, used when `noise` is `custom`. */
+  customNoise: string | null;
   /** Silence FocusDay's own alerts while a work session is running. */
   focusDnd: boolean;
   /** Noise volume, 0 – 1. */

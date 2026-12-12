@@ -7,6 +7,7 @@ import type {
   CountdownStyle,
   DayStat,
   FocusByDay,
+  NoiseType,
   Point,
   PresetId,
   Settings,
@@ -49,6 +50,7 @@ export const defaultSettings: Settings = {
   widgetLocked: false,
   widgetPos: null,
   noise: "off",
+  customNoise: null,
   focusDnd: false,
   noiseVolume: 0.3,
   noiseTone: 0.72,
@@ -65,7 +67,38 @@ export const defaultSettings: Settings = {
 export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange", "custom"];
 
 export const WIDGET_SKINS = ["glass", "solid", "outline", "ghost"] as const;
-export const NOISE_TYPES = ["off", "white", "pink", "brown", "rain", "cafe"] as const;
+export const NOISE_TYPES = [
+  "off",
+  "light_rain",
+  "medium_rain",
+  "heavy_rain",
+  "campfire",
+  "forest",
+  "classroom",
+  "library",
+  "custom",
+] as const;
+
+/** Older saved values are mapped to the closest new built-in so upgrades don't
+ *  silently switch the sound off or leave an unknown type behind. */
+const LEGACY_NOISE: Record<string, NoiseType> = {
+  rain: "medium_rain",
+  cafe: "classroom",
+  white: "library",
+  pink: "library",
+  brown: "campfire",
+};
+
+export function mapLegacyNoiseType(raw: unknown, customNoise: string | null): NoiseType {
+  if (typeof raw !== "string") return "off";
+  if (raw === "custom") {
+    const hasPath = typeof customNoise === "string" && customNoise.trim().length > 0;
+    return hasPath ? "custom" : "library";
+  }
+  if ((NOISE_TYPES as readonly string[]).includes(raw)) return raw as NoiseType;
+  if (raw in LEGACY_NOISE) return LEGACY_NOISE[raw];
+  return "off";
+}
 
 /** Palette offered when creating a tag, cycled by index. */
 export const TAG_COLORS = [
@@ -362,6 +395,10 @@ export function sanitizeState(input: unknown): AppState {
       : ACCENTS.includes(settings.accent as Accent) && settings.accent !== "custom"
         ? (settings.accent as Accent)
         : defaultSettings.accent;
+  const customNoise =
+    typeof settings.customNoise === "string" && settings.customNoise.trim()
+      ? settings.customNoise
+      : null;
 
   // v0.3 and earlier only tracked a per-day counter in the timer state; fold it
   // into the new history so the numbers stay consistent after upgrading.
@@ -455,9 +492,8 @@ export function sanitizeState(input: unknown): AppState {
       widgetShow: sanitizeWidgetShow(settings.widgetShow),
       widgetLocked: asBool(settings.widgetLocked, defaultSettings.widgetLocked),
       widgetPos: asPoint(settings.widgetPos),
-      noise: NOISE_TYPES.includes(settings.noise as never)
-        ? (settings.noise as Settings["noise"])
-        : defaultSettings.noise,
+      noise: mapLegacyNoiseType(settings.noise, customNoise),
+      customNoise,
       focusDnd: asBool(settings.focusDnd, defaultSettings.focusDnd),
       noiseVolume: Math.min(1, Math.max(0, asNumber(settings.noiseVolume, defaultSettings.noiseVolume))),
       noiseTone: Math.min(1, Math.max(0, asNumber(settings.noiseTone, defaultSettings.noiseTone))),

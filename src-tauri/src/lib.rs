@@ -582,6 +582,36 @@ fn read_image_data_url(path: String) -> Result<String, String> {
     Ok(format!("data:{mime};base64,{encoded}"))
 }
 
+/// Maps a file extension to an audio MIME type for an inline data URL.
+fn audio_mime(path: &str) -> Option<&'static str> {
+    let extension = std::path::Path::new(path)
+        .extension()
+        .and_then(|value| value.to_str())
+        .map(|value| value.to_ascii_lowercase());
+    match extension.as_deref() {
+        Some("mp3") => Some("audio/mpeg"),
+        Some("wav") => Some("audio/wav"),
+        Some("ogg") => Some("audio/ogg"),
+        Some("m4a") => Some("audio/mp4"),
+        Some("flac") => Some("audio/flac"),
+        Some("aac") => Some("audio/aac"),
+        _ => None,
+    }
+}
+
+/// Reads a user-picked audio file as a data URL so it can be decoded and looped.
+#[tauri::command]
+fn read_audio_data_url(path: String) -> Result<String, String> {
+    use base64::Engine as _;
+    let mime = audio_mime(&path).ok_or("不支持的音频格式")?;
+    let bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+    if bytes.len() > 30 * 1024 * 1024 {
+        return Err("音频过大，请选择小于 30MB 的文件".into());
+    }
+    let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+    Ok(format!("data:{mime};base64,{encoded}"))
+}
+
 /// Writes a base64 encoded PNG (used by the stats share card export).
 #[tauri::command]
 fn write_png(path: String, base64: String) -> Result<(), String> {
@@ -719,6 +749,7 @@ pub fn run() {
             write_backup,
             read_backup,
             read_image_data_url,
+            read_audio_data_url,
             write_png,
             open_system_focus_settings,
             quit_app
@@ -853,6 +884,15 @@ mod tests {
         assert_eq!(image_mime("C:/pictures/cover.JPG"), Some("image/jpeg"));
         assert_eq!(image_mime("cover.webp"), Some("image/webp"));
         assert_eq!(image_mime("notes.txt"), None);
+    }
+
+    #[test]
+    fn audio_mime_recognises_supported_extensions() {
+        assert_eq!(audio_mime("song.MP3"), Some("audio/mpeg"));
+        assert_eq!(audio_mime("/music/rain.flac"), Some("audio/flac"));
+        assert_eq!(audio_mime("voice.m4a"), Some("audio/mp4"));
+        assert_eq!(audio_mime("track.wav"), Some("audio/wav"));
+        assert_eq!(audio_mime("doc.pdf"), None);
     }
 
     #[test]

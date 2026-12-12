@@ -105,7 +105,8 @@ function validateSettings(settings: JsonObject): void {
   optional(settings, "widgetPos", (value) => value === null || validatePoint(value), "设置");
   optional(settings, "widgetSize", (value) => ["small", "medium", "large"].includes(value as string), "设置");
   optional(settings, "widgetSkin", (value) => ["glass", "solid", "outline", "ghost"].includes(value as string), "设置");
-  optional(settings, "noise", (value) => ["off", "white", "pink", "brown", "rain", "cafe"].includes(value as string), "设置");
+  optional(settings, "noise", (value) => typeof value === "string", "设置");
+  optional(settings, "customNoise", isNullableString, "设置");
   optional(settings, "theme", (value) => ["light", "dark", "system"].includes(value as string), "设置");
   optional(settings, "accent", (value) => ACCENTS.includes(value as never), "设置");
   optional(settings, "customAccent", isNullableString, "设置");

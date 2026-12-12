@@ -433,6 +433,7 @@ function WanderingCard({
 
 interface EditDraft {
   title: string;
+  note: string;
   date: string;
   color: string;
   repeat: CountdownRepeat;
@@ -448,6 +449,7 @@ function EditDialog({ item, onClose }: { item: Countdown; onClose: () => void })
   const updateCountdown = useAppStore((s) => s.updateCountdown);
   const [draft, setDraft] = useState<EditDraft>(() => ({
     title: item.title,
+    note: item.note ?? "",
     date: item.date,
     color: item.color,
     repeat: item.repeat,
@@ -486,6 +488,7 @@ function EditDialog({ item, onClose }: { item: Countdown; onClose: () => void })
     if (!valid) return;
     updateCountdown(item.id, {
       title: draft.title.trim(),
+      note: draft.note,
       date: targetDate,
       color: draft.color,
       repeat: draft.repeat,
@@ -529,6 +532,20 @@ function EditDialog({ item, onClose }: { item: Countdown; onClose: () => void })
                 value={draft.title}
                 onChange={(e) => patch({ title: e.target.value })}
                 className="w-full rounded-xl border border-line bg-solid px-4 py-2.5 text-sm text-ink outline-none focus:border-brand"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="fd-edit-note" className="mb-1.5 block text-xs font-medium text-muted">
+                卡片备注（可选）
+              </label>
+              <input
+                id="fd-edit-note"
+                value={draft.note}
+                onChange={(e) => patch({ note: e.target.value })}
+                onKeyDown={(e) => e.key === "Enter" && save()}
+                placeholder="写一句想放在这张卡片上的话"
+                className="w-full rounded-xl border border-line bg-solid px-4 py-2.5 text-sm text-ink outline-none placeholder:text-muted focus:border-brand"
               />
             </div>
 
@@ -623,6 +640,7 @@ export default function CountdownView({
   const setCountdownOrder = useAppStore((s) => s.setCountdownOrder);
 
   const [title, setTitle] = useState("");
+  const [note, setNote] = useState("");
   const [date, setDate] = useState(todayISO());
   const [color, setColor] = useState(COLORS[0]);
   const [repeat, setRepeat] = useState<CountdownRepeat>("none");
@@ -673,6 +691,7 @@ export default function CountdownView({
     if (!title.trim() || !targetDate || !lunarValid) return;
     addCountdown({
       title,
+      note,
       date: targetDate,
       color,
       repeat,
@@ -683,6 +702,7 @@ export default function CountdownView({
       leapMonth: calendar === "lunar" && lunar.leap ? true : undefined,
     });
     setTitle("");
+    setNote("");
     setDate(todayISO());
     setRepeat("none");
     setCalendar("solar");
@@ -703,6 +723,17 @@ export default function CountdownView({
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && submit()}
               placeholder="例如：项目上线、生日、旅行出发"
+              className="h-10 w-full rounded-xl border border-line bg-solid px-4 text-sm text-ink outline-none placeholder:text-muted focus:border-brand"
+            />
+            <label htmlFor="fd-new-note" className="mt-3 mb-1.5 block text-xs font-medium text-muted">
+              卡片备注（可选）
+            </label>
+            <input
+              id="fd-new-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && submit()}
+              placeholder="写一句想放在这张卡片上的话"
               className="h-10 w-full rounded-xl border border-line bg-solid px-4 text-sm text-ink outline-none placeholder:text-muted focus:border-brand"
             />
           </div>

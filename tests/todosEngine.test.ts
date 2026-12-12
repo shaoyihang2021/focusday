@@ -197,6 +197,18 @@ test("农历倒数日保留闰月标记，公历不带", () => {
   assert.equal(solar?.leapMonth, undefined);
 });
 
+test("编辑倒数日备注会去除首尾空白，空白备注会清除", () => {
+  const list = [countdown({ note: "旧备注" })];
+  const updated = updateCountdownInList(list, "c1", { note: "  新备注  " });
+  assert.equal(updated[0].note, "新备注");
+
+  const cleared = updateCountdownInList(updated, "c1", { note: "   " });
+  assert.equal(cleared[0].note, undefined);
+
+  const renamed = updateCountdownInList(updated, "c1", { title: "改名" });
+  assert.equal(renamed[0].note, "新备注");
+});
+
 test("倒数日更新、删除与置顶", () => {
   const list = [countdown({ id: "a" }), countdown({ id: "b" })];
   const updated = updateCountdownInList(list, "a", { title: "新标题" });

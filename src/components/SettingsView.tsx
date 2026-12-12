@@ -91,11 +91,17 @@ const ACCENT_NICKNAME: Partial<Record<Accent, string>> = {
 const GIFT_THEMES: { value: GiftTheme; label: string }[] = [
   { value: "none", label: "无" },
   { value: "jade", label: "瑜白" },
+  { value: "orange", label: "刘橘" },
+  { value: "violet", label: "流紫" },
+  { value: "forest", label: "柳绿" },
 ];
 
 const GIFT_THEME_NICKNAME: Record<GiftTheme, string> = {
   none: "无",
   jade: "瑜白",
+  orange: "刘橘",
+  violet: "流紫",
+  forest: "柳绿",
 };
 
 const SKINS: { value: WidgetSkin; label: string }[] = [

@@ -141,8 +141,8 @@
 }
 
 /* ---------------------------------------------------------------------------
-   礼物版主题（无 / 瑜白）。瑜白主题把面板换成半透明的玉石，
-   背景由 .fd-jade-surface 提供。
+   礼物版主题（无 / 瑜白 / 刘橘 / 流紫 / 柳绿）。每个主题把面板换成对应
+   材质的半透明面板，背景由 .fd-gift-surface-* 提供。
    --------------------------------------------------------------------------- */
 
 :root[data-gift-theme="jade"] {
@@ -164,8 +164,65 @@
   --fd-muted: #8ba99a;
 }
 
-/* 玉石底：几层柔光叠出温润的青白色。 */
-.fd-jade-surface {
+:root[data-gift-theme="orange"] {
+  --fd-canvas: #fbefe2;
+  --fd-card: rgba(255, 252, 247, 0.7);
+  --fd-solid: rgba(255, 246, 236, 0.78);
+  --fd-sidebar: rgba(253, 240, 228, 0.66);
+  --fd-line: rgba(196, 134, 82, 0.24);
+  --fd-ink: #3b2a1b;
+  --fd-muted: #7f6754;
+}
+.dark[data-gift-theme="orange"] {
+  --fd-canvas: #17100a;
+  --fd-card: rgba(46, 33, 22, 0.72);
+  --fd-solid: rgba(54, 38, 25, 0.78);
+  --fd-sidebar: rgba(32, 23, 15, 0.72);
+  --fd-line: rgba(255, 176, 118, 0.2);
+  --fd-ink: #f7eadb;
+  --fd-muted: #b99c83;
+}
+
+:root[data-gift-theme="violet"] {
+  --fd-canvas: #f3effb;
+  --fd-card: rgba(255, 255, 255, 0.68);
+  --fd-solid: rgba(248, 245, 255, 0.76);
+  --fd-sidebar: rgba(243, 238, 253, 0.66);
+  --fd-line: rgba(130, 108, 190, 0.24);
+  --fd-ink: #2c2440;
+  --fd-muted: #6e6386;
+}
+.dark[data-gift-theme="violet"] {
+  --fd-canvas: #120f1c;
+  --fd-card: rgba(38, 32, 54, 0.72);
+  --fd-solid: rgba(44, 37, 62, 0.78);
+  --fd-sidebar: rgba(26, 21, 38, 0.72);
+  --fd-line: rgba(178, 158, 255, 0.2);
+  --fd-ink: #efe9fc;
+  --fd-muted: #a99fc4;
+}
+
+:root[data-gift-theme="forest"] {
+  --fd-canvas: #edf4e7;
+  --fd-card: rgba(255, 255, 255, 0.66);
+  --fd-solid: rgba(246, 251, 241, 0.76);
+  --fd-sidebar: rgba(238, 246, 232, 0.64);
+  --fd-line: rgba(108, 148, 88, 0.24);
+  --fd-ink: #25331e;
+  --fd-muted: #62765a;
+}
+.dark[data-gift-theme="forest"] {
+  --fd-canvas: #0d140a;
+  --fd-card: rgba(30, 42, 24, 0.72);
+  --fd-solid: rgba(36, 50, 29, 0.78);
+  --fd-sidebar: rgba(20, 29, 16, 0.72);
+  --fd-line: rgba(168, 210, 144, 0.2);
+  --fd-ink: #e9f3e2;
+  --fd-muted: #9cb08f;
+}
+
+/* 瑜白：温润的青白色。 */
+.fd-gift-surface-jade {
   background:
     radial-gradient(120% 90% at 10% 6%, rgba(255, 255, 255, 0.92), transparent 58%),
     radial-gradient(90% 70% at 90% 14%, rgba(198, 232, 214, 0.78), transparent 62%),
@@ -173,7 +230,7 @@
     radial-gradient(70% 60% at 22% 84%, rgba(255, 255, 255, 0.6), transparent 70%),
     linear-gradient(158deg, #f4faf6 0%, #e6f2ea 46%, #dcece2 100%);
 }
-.dark .fd-jade-surface {
+.dark .fd-gift-surface-jade {
   background:
     radial-gradient(120% 90% at 10% 6%, rgba(70, 110, 92, 0.42), transparent 60%),
     radial-gradient(90% 70% at 90% 14%, rgba(34, 74, 58, 0.6), transparent 64%),
@@ -181,20 +238,71 @@
     linear-gradient(158deg, #0d1714 0%, #0b1411 48%, #091110 100%);
 }
 
-/* 不规则的透明感：几团模糊的玉色光斑，像玉石内部的棉絮。 */
-.fd-jade-veil {
+/* 刘橘：暖杏色的柔光。 */
+.fd-gift-surface-orange {
+  background:
+    radial-gradient(120% 90% at 10% 6%, rgba(255, 255, 255, 0.92), transparent 58%),
+    radial-gradient(90% 70% at 88% 12%, rgba(255, 205, 158, 0.8), transparent 62%),
+    radial-gradient(80% 80% at 82% 92%, rgba(255, 182, 128, 0.62), transparent 68%),
+    radial-gradient(70% 60% at 20% 84%, rgba(255, 246, 232, 0.7), transparent 70%),
+    linear-gradient(158deg, #fff7ee 0%, #fdeacf 46%, #f9ddbe 100%);
+}
+.dark .fd-gift-surface-orange {
+  background:
+    radial-gradient(120% 90% at 10% 6%, rgba(120, 70, 30, 0.45), transparent 60%),
+    radial-gradient(90% 70% at 88% 12%, rgba(90, 50, 20, 0.55), transparent 64%),
+    radial-gradient(80% 80% at 82% 92%, rgba(60, 34, 14, 0.7), transparent 68%),
+    linear-gradient(158deg, #1a110a 0%, #17100a 48%, #120c07 100%);
+}
+
+/* 流紫：偏冷的熏衣草光。 */
+.fd-gift-surface-violet {
+  background:
+    radial-gradient(120% 90% at 10% 6%, rgba(255, 255, 255, 0.92), transparent 58%),
+    radial-gradient(90% 70% at 88% 12%, rgba(220, 206, 255, 0.8), transparent 62%),
+    radial-gradient(80% 80% at 82% 92%, rgba(198, 182, 246, 0.65), transparent 68%),
+    radial-gradient(70% 60% at 20% 84%, rgba(246, 242, 255, 0.72), transparent 70%),
+    linear-gradient(158deg, #f9f6ff 0%, #efe9fb 46%, #e6def8 100%);
+}
+.dark .fd-gift-surface-violet {
+  background:
+    radial-gradient(120% 90% at 10% 6%, rgba(86, 70, 130, 0.42), transparent 60%),
+    radial-gradient(90% 70% at 88% 12%, rgba(52, 40, 84, 0.58), transparent 64%),
+    radial-gradient(80% 80% at 82% 92%, rgba(34, 26, 56, 0.7), transparent 68%),
+    linear-gradient(158deg, #1a1527 0%, #120f1c 48%, #0e0b16 100%);
+}
+
+/* 柳绿：嫩柳的浅绿光。 */
+.fd-gift-surface-forest {
+  background:
+    radial-gradient(120% 90% at 10% 6%, rgba(255, 255, 255, 0.92), transparent 58%),
+    radial-gradient(90% 70% at 88% 12%, rgba(206, 232, 188, 0.8), transparent 62%),
+    radial-gradient(80% 80% at 82% 92%, rgba(178, 214, 154, 0.62), transparent 68%),
+    radial-gradient(70% 60% at 20% 84%, rgba(243, 250, 236, 0.72), transparent 70%),
+    linear-gradient(158deg, #f6fbf1 0%, #e9f3e1 46%, #dcecd2 100%);
+}
+.dark .fd-gift-surface-forest {
+  background:
+    radial-gradient(120% 90% at 10% 6%, rgba(74, 104, 56, 0.42), transparent 60%),
+    radial-gradient(90% 70% at 88% 12%, rgba(44, 66, 32, 0.58), transparent 64%),
+    radial-gradient(80% 80% at 82% 92%, rgba(28, 42, 20, 0.7), transparent 68%),
+    linear-gradient(158deg, #101a0b 0%, #0d140a 48%, #0a1007 100%);
+}
+
+/* 不规则的透明感：几团模糊的浅色光斑，像材质内部的棉絮。 */
+.fd-gift-veil {
   position: absolute;
   inset: -18%;
   background:
     radial-gradient(closest-side at 24% 32%, rgba(255, 255, 255, 0.72), transparent),
-    radial-gradient(closest-side at 72% 26%, rgba(214, 240, 226, 0.6), transparent),
+    radial-gradient(closest-side at 72% 26%, rgba(255, 255, 255, 0.55), transparent),
     radial-gradient(closest-side at 62% 74%, rgba(255, 255, 255, 0.5), transparent),
-    radial-gradient(closest-side at 32% 82%, rgba(198, 232, 214, 0.55), transparent);
+    radial-gradient(closest-side at 32% 82%, rgba(255, 255, 255, 0.45), transparent);
   filter: blur(46px);
   opacity: 0.7;
 }
-.dark .fd-jade-veil {
-  opacity: 0.35;
+.dark .fd-gift-veil {
+  opacity: 0.32;
 }
 
 html,

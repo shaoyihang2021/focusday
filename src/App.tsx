@@ -53,7 +53,7 @@ export default function App() {
   // 自定义背景优先，没有则用内置的柳榆壁纸。
   const appBackground = useAppStore((s) => s.settings.appBackground);
   const themeStyle = useAppStore((s) => s.settings.themeStyle);
-  const jade = themeStyle === "jade";
+  const themed = themeStyle !== "none";
   const contentRef = useRef<HTMLDivElement>(null);
   const desktop = isDesktopRuntime();
   const mobile = isMobileOS();
@@ -111,10 +111,15 @@ export default function App() {
         mobile ? "pt-[max(env(safe-area-inset-top),24px)]" : "pt-[env(safe-area-inset-top)]",
       )}
     >
-      {/* 礼物版背景：瑜白是玉石质感，"无"用壁纸。 */}
-      {jade ? (
-        <div className="fd-jade-surface pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-          <div className="fd-jade-veil" />
+      {/* 礼物版背景：有主题时换成对应材质的柔光底，"无"用壁纸。 */}
+      {themed ? (
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-0 -z-10 overflow-hidden",
+            `fd-gift-surface-${themeStyle}`,
+          )}
+        >
+          <div className="fd-gift-veil" />
         </div>
       ) : (
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">

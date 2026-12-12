@@ -10,9 +10,15 @@ test("生日当天按 4 月 21 日判定，只看月日", () => {
   assert.equal(isBirthdayToday(new Date(2028, 3, 21, 12)), true);
 });
 
-test("主题只保留无与瑜白，旧数据里的生日主题回落到瑜白", () => {
-  assert.deepEqual(GIFT_THEMES, ["none", "jade"]);
+test("主题包含无、瑜白、刘橘、流紫、柳绿", () => {
+  assert.deepEqual(GIFT_THEMES, ["none", "jade", "orange", "violet", "forest"]);
+});
+
+test("主题取值可保存，旧数据里的生日主题与非法值回落到瑜白", () => {
+  for (const theme of GIFT_THEMES) {
+    assert.equal(sanitizeState({ settings: { themeStyle: theme } }).settings.themeStyle, theme);
+  }
   assert.equal(sanitizeState({ settings: { themeStyle: "birthday" } }).settings.themeStyle, "jade");
-  assert.equal(sanitizeState({ settings: { themeStyle: "none" } }).settings.themeStyle, "none");
+  assert.equal(sanitizeState({ settings: { themeStyle: "neon" } }).settings.themeStyle, "jade");
   assert.equal(sanitizeState({}).settings.themeStyle, "jade");
 });

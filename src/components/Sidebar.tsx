@@ -3,6 +3,8 @@ import type { View } from "../types";
 import { useAppStore } from "../store/useAppStore";
 import { countdownInfo } from "../lib/date";
 import { todayStat } from "../lib/stats";
+import { isBirthdayToday } from "../lib/gift";
+import { useNow } from "../hooks/useNow";
 import { cn } from "../lib/cn";
 import { BrandMark } from "./BrandMark";
 
@@ -25,6 +27,8 @@ export function Sidebar({ view, onChange }: Props) {
   const upcoming = useAppStore(
     (s) => s.countdowns.filter((c) => countdownInfo(c).upcoming).length,
   );
+  // 只在生日当天露出"生日快乐"，平时保持干净。
+  const birthday = isBirthdayToday(new Date(useNow(60_000)));
 
   const badge: Partial<Record<View, number>> = {
     todos: openTodos,
@@ -37,7 +41,9 @@ export function Sidebar({ view, onChange }: Props) {
         <BrandMark size={36} className="shrink-0 shadow-sm" />
         <div className="leading-tight">
           <p className="text-sm font-bold tracking-tight text-ink">FocusDay</p>
-          <p className="text-[11px] text-muted">刘子瑜 · 专属版</p>
+          {birthday ? (
+            <p className="text-[11px] font-semibold text-brand">生日快乐</p>
+          ) : null}
         </div>
       </div>
 

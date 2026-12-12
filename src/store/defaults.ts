@@ -7,6 +7,7 @@ import type {
   CountdownStyle,
   DayStat,
   FocusByDay,
+  GiftTheme,
   Point,
   PresetId,
   Settings,
@@ -60,12 +61,15 @@ export const defaultSettings: Settings = {
   theme: "system",
   accent: "orange",
   customAccent: null,
+  themeStyle: "jade",
   enableBirthdayBadge: true,
   birthdayGuideVersion: 0,
   appBackground: null,
 };
 
 export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange", "custom"];
+
+export const GIFT_THEMES: GiftTheme[] = ["none", "birthday", "jade"];
 
 export const WIDGET_SKINS = ["glass", "solid", "outline", "ghost"] as const;
 export const NOISE_TYPES = ["off", "white", "pink", "brown", "rain", "cafe"] as const;
@@ -471,6 +475,9 @@ export function sanitizeState(input: unknown): AppState {
       closeToTray: asBool(settings.closeToTray, defaultSettings.closeToTray),
       accent,
       customAccent,
+      themeStyle: GIFT_THEMES.includes(settings.themeStyle as GiftTheme)
+        ? (settings.themeStyle as GiftTheme)
+        : defaultSettings.themeStyle,
       theme:
         settings.theme === "light" || settings.theme === "dark" || settings.theme === "system"
           ? settings.theme

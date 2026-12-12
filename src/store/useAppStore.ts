@@ -26,7 +26,7 @@ import { broadcastState, loadState, onRemoteState, saveState } from "./persist";
 import { initialSeconds } from "../lib/timer";
 import { todayISO } from "../lib/date";
 import { ensureNotificationPermission, notify, playChime } from "../lib/notify";
-import { applyAccent, applyTheme } from "../lib/theme";
+import { applyAccent, applyGiftTheme, applyTheme } from "../lib/theme";
 import { setWidgetVisible as applyWidgetVisible, watchWidgetVisibility } from "../lib/widget";
 import {
   addFocusMinutesToTodo,
@@ -66,7 +66,7 @@ import {
   computeResetPresets,
   computeUpdatedSettings,
 } from "./settingsEngine";
-import { GIFT_NAME, nextBirthdayISO } from "../lib/gift";
+import { GIFT_NAME, nextBirthdayISO, resolveGiftTheme } from "../lib/gift";
 
 export interface NewCountdown {
   title: string;
@@ -194,6 +194,7 @@ export const useAppStore = create<Store>((set, get) => ({
     });
     applyTheme(next.settings.theme);
     applyAccent(next.settings.accent, next.settings.customAccent);
+    applyGiftTheme(resolveGiftTheme(next.settings.themeStyle));
   },
 
   addTodo: (title, estimate, priority, tagIds = [], repeat = "none") => {
@@ -302,6 +303,7 @@ export const useAppStore = create<Store>((set, get) => ({
     set({ settings: nextSettings, timer: nextTimer });
     applyTheme(nextSettings.theme);
     applyAccent(nextSettings.accent, nextSettings.customAccent);
+    applyGiftTheme(resolveGiftTheme(nextSettings.themeStyle));
     if (shouldRequestNotifyPerm) void ensureNotificationPermission();
   },
 
@@ -431,6 +433,7 @@ export const useAppStore = create<Store>((set, get) => ({
     });
     applyTheme(defaultSettings.theme);
     applyAccent(defaultSettings.accent, defaultSettings.customAccent);
+    applyGiftTheme(resolveGiftTheme(defaultSettings.themeStyle));
   },
 }));
 

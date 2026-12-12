@@ -1,4 +1,4 @@
-import type { Accent, ThemeMode } from "../types";
+import type { Accent, GiftTheme, ThemeMode } from "../types";
 import { brandPalette } from "./color";
 import { isTauri } from "./env";
 
@@ -114,6 +114,14 @@ export function applyAccent(accent: Accent, customAccent: string | null = null):
   } catch {
     /* ignore */
   }
+}
+
+/**
+ * 礼物版主题：在 <html> 上打 `data-gift-theme`，让样式表切换
+ * 生日点缀或瑜白的玉石质感。传进来的应当是「实际生效」的主题。
+ */
+export function applyGiftTheme(theme: GiftTheme): void {
+  document.documentElement.dataset.giftTheme = theme;
 }
 
 /** Re-applies the theme when the OS switches between light and dark. */

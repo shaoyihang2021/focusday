@@ -140,6 +140,86 @@
   --fd-brand-soft: var(--fd-custom-brand-soft-dark);
 }
 
+/* ---------------------------------------------------------------------------
+   礼物版主题（无 / 生日 / 瑜白）。生日主题把边框染暖、卡片提亮；
+   瑜白主题把面板换成半透明的玉石，背景由 .fd-jade-surface 提供。
+   --------------------------------------------------------------------------- */
+
+:root[data-gift-theme="birthday"] {
+  --fd-card: rgba(255, 253, 250, 0.94);
+  --fd-line: rgba(228, 164, 136, 0.3);
+}
+.dark[data-gift-theme="birthday"] {
+  --fd-card: rgba(44, 30, 26, 0.86);
+  --fd-line: rgba(255, 170, 130, 0.24);
+}
+
+:root[data-gift-theme="jade"] {
+  --fd-canvas: #eaf3ec;
+  --fd-card: rgba(255, 255, 255, 0.64);
+  --fd-solid: rgba(243, 250, 245, 0.72);
+  --fd-sidebar: rgba(235, 245, 238, 0.6);
+  --fd-line: rgba(104, 148, 126, 0.24);
+  --fd-ink: #1f342c;
+  --fd-muted: #5d7a6c;
+}
+.dark[data-gift-theme="jade"] {
+  --fd-canvas: #0b1411;
+  --fd-card: rgba(26, 43, 36, 0.7);
+  --fd-solid: rgba(33, 52, 44, 0.76);
+  --fd-sidebar: rgba(15, 28, 23, 0.7);
+  --fd-line: rgba(146, 198, 172, 0.2);
+  --fd-ink: #e7f2eb;
+  --fd-muted: #8ba99a;
+}
+
+/* 玉石底：几层柔光叠出温润的青白色。 */
+.fd-jade-surface {
+  background:
+    radial-gradient(120% 90% at 10% 6%, rgba(255, 255, 255, 0.92), transparent 58%),
+    radial-gradient(90% 70% at 90% 14%, rgba(198, 232, 214, 0.78), transparent 62%),
+    radial-gradient(80% 80% at 84% 92%, rgba(178, 220, 198, 0.72), transparent 66%),
+    radial-gradient(70% 60% at 22% 84%, rgba(255, 255, 255, 0.6), transparent 70%),
+    linear-gradient(158deg, #f4faf6 0%, #e6f2ea 46%, #dcece2 100%);
+}
+.dark .fd-jade-surface {
+  background:
+    radial-gradient(120% 90% at 10% 6%, rgba(70, 110, 92, 0.42), transparent 60%),
+    radial-gradient(90% 70% at 90% 14%, rgba(34, 74, 58, 0.6), transparent 64%),
+    radial-gradient(80% 80% at 84% 92%, rgba(24, 56, 44, 0.7), transparent 68%),
+    linear-gradient(158deg, #0d1714 0%, #0b1411 48%, #091110 100%);
+}
+
+/* 不规则的透明感：几团模糊的玉色光斑，像玉石内部的棉絮。 */
+.fd-jade-veil {
+  position: absolute;
+  inset: -18%;
+  background:
+    radial-gradient(closest-side at 24% 32%, rgba(255, 255, 255, 0.72), transparent),
+    radial-gradient(closest-side at 72% 26%, rgba(214, 240, 226, 0.6), transparent),
+    radial-gradient(closest-side at 62% 74%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(closest-side at 32% 82%, rgba(198, 232, 214, 0.55), transparent);
+  filter: blur(46px);
+  opacity: 0.7;
+}
+.dark .fd-jade-veil {
+  opacity: 0.35;
+}
+
+/* 生日主题的彩色纸屑：细碎圆点，密度不高，不抢正文。 */
+.fd-birthday-confetti {
+  background-image:
+    radial-gradient(circle at 12% 24%, rgba(255, 138, 31, 0.5) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 32% 68%, rgba(255, 99, 132, 0.42) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 56% 18%, rgba(255, 190, 77, 0.5) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 74% 54%, rgba(120, 200, 170, 0.4) 0 2.5px, transparent 3px),
+    radial-gradient(circle at 88% 30%, rgba(255, 138, 31, 0.42) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 46% 86%, rgba(255, 99, 132, 0.35) 0 2px, transparent 2.5px);
+  background-size: 420px 320px;
+  background-repeat: repeat;
+  opacity: 0.75;
+}
+
 html,
 body,
 #root {

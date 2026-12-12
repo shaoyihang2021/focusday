@@ -37,7 +37,7 @@ import { pickWidgetBackground, pickAppBackground } from "../lib/widgetBackground
 import { openReleasePage } from "../lib/links";
 import { isDesktopRuntime, isMobileOS, isTauri } from "../lib/env";
 import { formatDate, todayISO } from "../lib/date";
-import type { Accent, NoiseType, WidgetSize, WidgetSkin } from "../types";
+import type { Accent, GiftTheme, NoiseType, WidgetSize, WidgetSkin } from "../types";
 
 declare const __APP_VERSION__: string;
 
@@ -85,6 +85,19 @@ const ACCENT_NICKNAME: Partial<Record<Accent, string>> = {
   orange: "刘橘",
   forest: "柳绿",
   violet: "流紫",
+};
+
+/** 礼物版主题风格；生日当天会自动顶掉用户选择。 */
+const GIFT_THEMES: { value: GiftTheme; label: string }[] = [
+  { value: "none", label: "无" },
+  { value: "birthday", label: "生日" },
+  { value: "jade", label: "瑜白" },
+];
+
+const GIFT_THEME_NICKNAME: Record<GiftTheme, string> = {
+  none: "无",
+  birthday: "生日",
+  jade: "瑜白",
 };
 
 const SKINS: { value: WidgetSkin; label: string }[] = [
@@ -215,6 +228,16 @@ export default function SettingsView() {
       <Section icon={<Palette size={16} />} title="外观">
         <Row label="主题" hint="浅色 / 深色 / 跟随系统">
           <ThemeToggle value={settings.theme} onChange={setTheme} labels />
+        </Row>
+        <Row
+          label="主题风格"
+          hint={`生日点缀与玉石质感；生日当天自动使用生日主题（${GIFT_THEME_NICKNAME[settings.themeStyle]}）`}
+        >
+          <Segmented
+            options={GIFT_THEMES}
+            value={settings.themeStyle}
+            onChange={(themeStyle) => updateSettings({ themeStyle })}
+          />
         </Row>
         <Row
           label="主题配色"

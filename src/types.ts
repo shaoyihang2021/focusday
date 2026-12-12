@@ -11,6 +11,9 @@ export type WidgetSize = "small" | "medium" | "large";
 /** Accent colour scheme applied across the whole UI; `custom` uses `customAccent`. */
 export type Accent = "tomato" | "ocean" | "violet" | "forest" | "orange" | "custom";
 
+/** 礼物版主题风格：无 / 生日 / 瑜白。 */
+export type GiftTheme = "none" | "birthday" | "jade";
+
 /** Appearance variants for the detached desktop widget. */
 export type WidgetSkin = "glass" | "solid" | "outline" | "ghost";
 
@@ -185,6 +188,8 @@ export interface Settings {
   accent: Accent;
   /** Hand-picked accent colour (`#rrggbb`) used when `accent` is `custom`. */
   customAccent: string | null;
+  /** 礼物版主题风格；生日当天会自动改用生日主题。 */
+  themeStyle: GiftTheme;
   /** 生日标识：开启后首次打开会显示欢迎引导。 */
   enableBirthdayBadge: boolean;
   /** 已看过的引导版本；低于当前版本时，升级后会再弹一次。 */

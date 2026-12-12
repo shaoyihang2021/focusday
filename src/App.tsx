@@ -8,8 +8,12 @@ import CountdownView from "./components/CountdownView";
 import StatsView from "./components/StatsView";
 import SettingsView from "./components/SettingsView";
 import { BirthdayGuide } from "./components/BirthdayGuide";
+import { BirthdayCake } from "./components/BirthdayCake";
 import giftBg from "./assets/gift-background.jpg";
 import { flushPersist, useAppStore } from "./store/useAppStore";
+import { applyGiftTheme } from "./lib/theme";
+import { resolveGiftTheme } from "./lib/gift";
+import { useNow } from "./hooks/useNow";
 import { syncCountdownWidgets } from "./lib/widget";
 import { isDesktopRuntime, isMobileOS } from "./lib/env";
 import { cn } from "./lib/cn";
@@ -51,6 +55,12 @@ export default function App() {
   const setTheme = useAppStore((s) => s.setTheme);
   // 自定义背景优先，没有则用内置的柳榆壁纸。
   const appBackground = useAppStore((s) => s.settings.appBackground);
+  const themeStyle = useAppStore((s) => s.settings.themeStyle);
+  // 生日当天强制生日主题；`useNow` 每分钟刷新一次，跨零点也能自动切换。
+  const now = new Date(useNow(60_000));
+  const giftTheme = resolveGiftTheme(themeStyle, now);
+  const birthday = giftTheme === "birthday";
+  const jade = giftTheme === "jade";
   const contentRef = useRef<HTMLDivElement>(null);
   const desktop = isDesktopRuntime();
   const mobile = isMobileOS();
@@ -80,6 +90,11 @@ export default function App() {
     syncWidgetVisible();
   }, [desktop, syncWidgetVisible]);
 
+  // 主题可能在跨零点或设置变更时切换，这里同步到 <html data-gift-theme>。
+  useEffect(() => {
+    applyGiftTheme(giftTheme);
+  }, [giftTheme]);
+
   // Switching views should start at the top rather than keep the previous
   // scroll offset, which could hide headings and toolbars. Transient bar
   // actions (sorting, the create sheet) also close so they don't leak across
@@ -103,25 +118,45 @@ export default function App() {
         mobile ? "pt-[max(env(safe-area-inset-top),24px)]" : "pt-[env(safe-area-inset-top)]",
       )}
     >
-      {/* 礼物版背景：柳树 + 榆树的暖金壁纸，加一层可读性蒙版。 */}
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <img src={appBackground ?? giftBg} alt="" className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-canvas/55 dark:bg-canvas/85" />
-        <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent dark:from-black/25" />
-      </div>
+      {/* 礼物版背景：瑜白是玉石质感，生日与"无"用壁纸。 */}
+      {jade ? (
+        <div className="fd-jade-surface pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div className="fd-jade-veil" />
+        </div>
+      ) : (
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <img src={appBackground ?? giftBg} alt="" className="h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-canvas/55 dark:bg-canvas/85" />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent dark:from-black/25" />
+          {birthday ? (
+            <>
+              {/* 生日：暖一层、再撒些彩色纸屑。 */}
+              <div className="absolute inset-0 bg-[#fff1dd]/25 dark:bg-[#2b1508]/45" />
+              <div className="fd-birthday-confetti absolute inset-0" />
+              <div className="absolute -top-24 left-1/4 h-64 w-64 rounded-full bg-rose-300/25 blur-3xl" />
+              <div className="absolute -bottom-28 right-1/4 h-72 w-72 rounded-full bg-amber-300/25 blur-3xl" />
+            </>
+          ) : null}
+        </div>
+      )}
+
+      {/* 生日主题：顶栏上方留一条窄带，让蛋糕探出栏外又不被窗口裁掉。 */}
+      {birthday ? <div aria-hidden="true" className="h-3 shrink-0 md:h-11" /> : null}
 
       <div className="flex min-h-0 flex-1">
         <Sidebar view={view} onChange={setView} />
 
         <main className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-card/80 px-4 backdrop-blur-xl md:h-16 md:px-6">
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2 self-stretch">
               <div className="min-w-0">
                 <h1 className="truncate text-base font-bold tracking-tight text-ink">
                   {META[view].title}
                 </h1>
                 <p className="truncate text-xs text-muted">{META[view].subtitle}</p>
               </div>
+              {/* 生日主题：蛋糕立在顶栏上，上半部分故意探出栏外。 */}
+              {birthday ? <BirthdayCake /> : null}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {desktop ? (

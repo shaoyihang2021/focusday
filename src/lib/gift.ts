@@ -3,6 +3,7 @@
  *
  * 只要改这一个文件，引导文案和默认倒数日都会跟着变。
  */
+import type { GiftTheme } from "../types";
 
 /** 收礼人的大名。 */
 export const GIFT_NAME = "刘子瑜";
@@ -37,4 +38,17 @@ export function nextBirthdayISO(now: Date = new Date()): string {
   const year = now.getFullYear();
   const thisYear = `${year}-${month}-${day}`;
   return isoLocal(now) <= thisYear ? thisYear : `${year + 1}-${month}-${day}`;
+}
+
+/** 今天是不是她的生日（只看月日，每年都算）。 */
+export function isBirthdayToday(now: Date = new Date()): boolean {
+  return now.getMonth() + 1 === BIRTH_MONTH && now.getDate() === BIRTH_DAY;
+}
+
+/**
+ * 实际生效的主题：生日当天强制生日主题，其余时间用用户选的。
+ * 用户没选过时，设置里的默认值就是瑜白，所以这里不需要额外兜底。
+ */
+export function resolveGiftTheme(selected: GiftTheme, now: Date = new Date()): GiftTheme {
+  return isBirthdayToday(now) ? "birthday" : selected;
 }

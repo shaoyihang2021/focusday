@@ -433,10 +433,18 @@ export const useAppStore = create<Store>((set, get) => ({
   },
 }));
 
+/** Builds the state used when a window boots. The main window cancels any
+ *  session left by a previous process; secondary windows keep the shared timer. */
+export function resolveBootState(loaded: Partial<AppState> | null, resetTimer: boolean): AppState {
+  const next = sanitizeState(loaded);
+  if (resetTimer) next.timer = transitionReset(next.timer, next.settings);
+  return next;
+}
+
 /** Boots the store: load from disk, wire cross-window sync and persistence. */
-export async function initStore(): Promise<void> {
+export async function initStore(options: { resetTimer?: boolean } = {}): Promise<void> {
   const loaded = await loadState();
-  useAppStore.getState().hydrate(sanitizeState(loaded));
+  useAppStore.getState().hydrate(resolveBootState(loaded, options.resetTimer === true));
 
   await onRemoteState((remote) => {
     applyingRemote = true;

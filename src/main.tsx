@@ -19,7 +19,9 @@ const countdownId = countdownWidgetId();
 const desktop = isDesktopRuntime();
 
 async function bootstrap(): Promise<void> {
-  await initStore();
+  // Quitting the app cancels the timer; hiding to the tray does not. Only the
+  // main window resets it, so opening a widget mid-session stays in sync.
+  await initStore({ resetTimer: !widget && !countdownId });
 
   watchSystemTheme(() => useAppStore.getState().settings.theme);
 

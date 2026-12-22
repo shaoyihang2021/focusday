@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { useAppStore } from "../src/store/useAppStore.ts";
+import { resolveBootState, useAppStore } from "../src/store/useAppStore.ts";
 import { defaultSettings, defaultTimer } from "../src/store/defaults.ts";
 import { durationFor } from "../src/lib/timer.ts";
 
@@ -108,4 +108,67 @@ test("resetPresets 恢复工厂预设并同步当前时长", () => {
   assert.equal(settings.presetValues.deep.workMin, 50);
   assert.equal(settings.presetValues.sprint.workMin, 15);
   assert.equal(settings.workMin, 25); // classic 为当前预设，时长同步
+});
+
+test("主窗口重新启动会取消上次倒计时并回到初始时长", () => {
+  const state = resolveBootState(
+    {
+      settings: { ...defaultSettings, workMin: 25 },
+      timer: {
+        mode: "work",
+        timing: "countdown",
+        running: true,
+        duration: 1500,
+        remaining: 420,
+        endAt: Date.now() + 420_000,
+        round: 2,
+      },
+    },
+    true,
+  );
+  assert.equal(state.timer.running, false);
+  assert.equal(state.timer.endAt, null);
+  assert.equal(state.timer.startedAt, null);
+  assert.equal(state.timer.remaining, 1500);
+  assert.equal(state.timer.duration, 1500);
+  assert.equal(state.timer.round, 0);
+});
+
+test("主窗口重新启动会取消上次正计时", () => {
+  const state = resolveBootState(
+    {
+      timer: {
+        mode: "work",
+        timing: "stopwatch",
+        running: true,
+        duration: 0,
+        remaining: 120,
+        startedAt: Date.now() - 120_000,
+      },
+    },
+    true,
+  );
+  assert.equal(state.timer.running, false);
+  assert.equal(state.timer.startedAt, null);
+  assert.equal(state.timer.remaining, 0);
+});
+
+test("小组件窗口启动保留共享计时状态", () => {
+  const endAt = Date.now() + 420_000;
+  const state = resolveBootState(
+    {
+      timer: {
+        mode: "work",
+        timing: "countdown",
+        running: true,
+        duration: 1500,
+        remaining: 420,
+        endAt,
+      },
+    },
+    false,
+  );
+  assert.equal(state.timer.running, true);
+  assert.equal(state.timer.endAt, endAt);
+  assert.equal(state.timer.remaining, 420);
 });

@@ -7,6 +7,9 @@
 /** 收礼人的大名。 */
 export const GIFT_NAME = "刘子瑜";
 
+/** 引导里用的昵称。 */
+export const GIFT_NICKNAME = "瑜";
+
 /** 生日（每年重复）。 */
 export const BIRTH_MONTH = 4;
 export const BIRTH_DAY = 21;

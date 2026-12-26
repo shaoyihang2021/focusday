@@ -33,6 +33,14 @@ export function hasReachedAdult(now: Date = new Date()): boolean {
   return isoLocal(now) >= ADULT_DATE;
 }
 
+/**
+ * 生日祝福页只在 2027-04-21 当天自动打开一次。
+ * 用精确日期而不是每年生日，避免往后的生日反复弹出。
+ */
+export function isGiftDay(now: Date = new Date()): boolean {
+  return isoLocal(now) === ADULT_DATE;
+}
+
 /** 下一次生日的日期（今天生日则返回今天）。 */
 export function nextBirthdayISO(now: Date = new Date()): string {
   const month = `${BIRTH_MONTH}`.padStart(2, "0");

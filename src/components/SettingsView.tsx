@@ -20,6 +20,7 @@ import {
 import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "../store/useAppStore";
 import { accentForGiftTheme, widgetScale } from "../store/defaults";
+import { hasReachedAdult } from "../lib/gift";
 import { TIMER_PRESETS, activePresetId, presetHint } from "../lib/timerPresets";
 import { cn } from "../lib/cn";
 import { Card, ConfirmDialog, Segmented, Stepper, Toggle } from "./ui";
@@ -131,13 +132,15 @@ const HOTKEYS: { value: string; label: string }[] = [
   { value: "CommandOrControl+Alt+F", label: "Ctrl + Alt + F" },
 ];
 
-export default function SettingsView() {
+export default function SettingsView({ onOpenGuide }: { onOpenGuide?: () => void }) {
   const settings = useAppStore((s) => s.settings);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const applyPreset = useAppStore((s) => s.applyPreset);
   const setTheme = useAppStore((s) => s.setTheme);
   const hydrate = useAppStore((s) => s.hydrate);
   const resetAll = useAppStore((s) => s.resetAll);
+  // 成年日之前锁住"回顾"，避免她提前看到生日引导。
+  const guideUnlocked = hasReachedAdult();
   const resetPresets = useAppStore((s) => s.resetPresets);
   const widgetVisible = useAppStore((s) => s.widgetVisible);
   const setWidgetVisible = useAppStore((s) => s.setWidgetVisible);
@@ -326,16 +329,22 @@ export default function SettingsView() {
           checked={settings.enableBirthdayBadge}
           onChange={(v) => updateSettings({ enableBirthdayBadge: v })}
           label="生日标识"
-          hint="启用后，首次打开（或升级后）会显示欢迎引导"
+          hint="启用后，会在 2027 年 4 月 21 日当天打开生日引导"
         />
-        <Row label="重新打开引导" hint="随时回顾这份生日礼物">
+        <Row
+          label="重新打开引导"
+          hint={guideUnlocked ? "随时回顾这份生日礼物" : "2027 年 4 月 21 日之前无法查看，防止提前剧透"}
+        >
           <button
             type="button"
-            onClick={() => updateSettings({ birthdayGuideVersion: 0, enableBirthdayBadge: true })}
-            disabled={!settings.enableBirthdayBadge}
+            onClick={() => {
+              updateSettings({ enableBirthdayBadge: true });
+              onOpenGuide?.();
+            }}
+            disabled={!settings.enableBirthdayBadge || !guideUnlocked}
             className="flex items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-solid disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Cake size={14} /> 立即查看
+            <Cake size={14} /> {guideUnlocked ? "立即查看" : "尚未解锁"}
           </button>
         </Row>
       </Section>

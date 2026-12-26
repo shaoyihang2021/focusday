@@ -64,6 +64,8 @@ export default function App() {
   const [countdownSorting, setCountdownSorting] = useState(false);
   const [todoCreateOpen, setTodoCreateOpen] = useState(false);
   const [countdownCreateOpen, setCountdownCreateOpen] = useState(false);
+  // 设置里手动"回顾"时临时打开引导（不写入磁盘，关掉即失效）。
+  const [guideReview, setGuideReview] = useState(false);
 
   // One desktop window per pinned countdown; Rust opens/closes the difference.
   const pinnedIds = useAppStore((s) =>
@@ -206,7 +208,7 @@ export default function App() {
                 />
               )}
               {view === "stats" && <StatsView />}
-              {view === "settings" && <SettingsView />}
+              {view === "settings" && <SettingsView onOpenGuide={() => setGuideReview(true)} />}
             </div>
           </div>
         </main>
@@ -214,7 +216,7 @@ export default function App() {
 
       <MobileNav view={view} onChange={setView} />
 
-      <BirthdayGuide />
+      <BirthdayGuide forceOpen={guideReview} onClose={() => setGuideReview(false)} />
     </div>
   );
 }

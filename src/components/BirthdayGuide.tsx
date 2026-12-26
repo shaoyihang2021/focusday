@@ -4,7 +4,7 @@ import { PartyPopper, Sparkles, Calendar, CheckCircle2, X, ArrowRight } from "lu
 import { useAppStore } from "../store/useAppStore";
 import { cn } from "../lib/cn";
 import { FishSymbol } from "./FishSymbol";
-import { GIFT_NICKNAME, BIRTH_MONTH, BIRTH_DAY, hasReachedAdult } from "../lib/gift";
+import { GIFT_NICKNAME, BIRTH_MONTH, BIRTH_DAY, isGiftDay } from "../lib/gift";
 
 /** 引导内容版本：改过引导就 +1，老用户升级后会再看一次新版。 */
 export const GUIDE_VERSION = 4;
@@ -18,18 +18,30 @@ const FEATURES = [
   { icon: CheckCircle2, title: "待办 & 统计", desc: "拆解大目标，看到专注的积累和成长" },
 ];
 
-export function BirthdayGuide() {
+type Props = {
+  /** 设置里点"回顾"时强制打开（不落盘，关闭即失效）。 */
+  forceOpen?: boolean;
+  onClose?: () => void;
+};
+
+export function BirthdayGuide({ forceOpen = false, onClose }: Props) {
+  // 只在 2027-04-21 当天自动弹出；平时只有手动回顾才会打开。
   const open = useAppStore(
-    (s) => s.settings.enableBirthdayBadge && s.settings.birthdayGuideVersion < GUIDE_VERSION,
+    (s) =>
+      s.settings.enableBirthdayBadge &&
+      (forceOpen || (isGiftDay() && s.settings.birthdayGuideVersion < GUIDE_VERSION)),
   );
   const updateSettings = useAppStore((s) => s.updateSettings);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const [page, setPage] = useState(0);
 
-  // 只有还没到成年日时才提"即将成年"，过了这天就只送生日祝福。
-  const turningAdult = !hasReachedAdult();
+  // 成年祝福只在真正的那一天出现，之后回顾时不再重复。
+  const showAdultBlessing = isGiftDay();
 
-  const dismiss = () => updateSettings({ birthdayGuideVersion: GUIDE_VERSION });
+  const dismiss = () => {
+    updateSettings({ birthdayGuideVersion: GUIDE_VERSION });
+    onClose?.();
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -135,7 +147,7 @@ export function BirthdayGuide() {
                 <p className="mt-0.5 text-xs text-muted">
                   愿你像小鱼一样自在，每一岁都游向喜欢的方向 🎂
                 </p>
-                {turningAdult ? (
+                {showAdultBlessing ? (
                   <p className="mt-0.5 text-xs text-muted">愿成年的你，依然保有热爱与好奇</p>
                 ) : null}
               </div>

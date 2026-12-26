@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "../store/useAppStore";
-import { widgetScale } from "../store/defaults";
+import { accentForGiftTheme, widgetScale } from "../store/defaults";
 import { TIMER_PRESETS, activePresetId, presetHint } from "../lib/timerPresets";
 import { cn } from "../lib/cn";
 import { Card, ConfirmDialog, Segmented, Stepper, Toggle } from "./ui";
@@ -258,7 +258,10 @@ export default function SettingsView() {
           <Segmented
             options={GIFT_THEMES}
             value={settings.themeStyle}
-            onChange={(themeStyle) => updateSettings({ themeStyle })}
+            onChange={(themeStyle) => {
+              const accent = accentForGiftTheme(themeStyle);
+              updateSettings(accent ? { themeStyle, accent } : { themeStyle });
+            }}
           />
         </Row>
         <Row

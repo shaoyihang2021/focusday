@@ -73,6 +73,23 @@ export const ACCENTS: Accent[] = ["tomato", "ocean", "violet", "forest", "orange
 
 export const GIFT_THEMES: GiftTheme[] = ["none", "jade", "orange", "violet", "forest"];
 
+/**
+ * 主题对应的强调色：刘橘 / 流紫 / 柳绿各按名字对应，
+ * 瑜白与「无」只是材质或壁纸，不覆盖用户选的强调色。
+ */
+export function accentForGiftTheme(theme: GiftTheme): Accent | null {
+  switch (theme) {
+    case "orange":
+      return "orange";
+    case "violet":
+      return "violet";
+    case "forest":
+      return "forest";
+    default:
+      return null;
+  }
+}
+
 export const WIDGET_SKINS = ["glass", "solid", "outline", "ghost"] as const;
 export const NOISE_TYPES = [
   "off",

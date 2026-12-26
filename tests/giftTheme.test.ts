@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isBirthdayToday } from "../src/lib/gift.ts";
-import { GIFT_THEMES, sanitizeState } from "../src/store/defaults.ts";
+import { GIFT_THEMES, accentForGiftTheme, sanitizeState } from "../src/store/defaults.ts";
 
 test("生日当天按 4 月 21 日判定，只看月日", () => {
   assert.equal(isBirthdayToday(new Date(2027, 3, 21, 0, 5)), true);
@@ -21,4 +21,12 @@ test("主题取值可保存，旧数据里的生日主题与非法值回落到�
   assert.equal(sanitizeState({ settings: { themeStyle: "birthday" } }).settings.themeStyle, "jade");
   assert.equal(sanitizeState({ settings: { themeStyle: "neon" } }).settings.themeStyle, "jade");
   assert.equal(sanitizeState({}).settings.themeStyle, "jade");
+});
+
+test("切换主题时同步对应强调色，瑜白与无不改动强调色", () => {
+  assert.equal(accentForGiftTheme("orange"), "orange");
+  assert.equal(accentForGiftTheme("violet"), "violet");
+  assert.equal(accentForGiftTheme("forest"), "forest");
+  assert.equal(accentForGiftTheme("jade"), null);
+  assert.equal(accentForGiftTheme("none"), null);
 });
